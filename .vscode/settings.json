@@ -1,0 +1,13 @@
+{
+    "conventionalCommits.scopes": [
+        "git",
+        "npm",
+        "core",
+        "nginx",
+        "docker"
+    ],
+    "snyk.advanced.autoSelectOrganization": false,
+    "cSpell.words": [
+        "uuidv"
+    ]
+}
