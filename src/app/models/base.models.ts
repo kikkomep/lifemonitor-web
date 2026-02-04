@@ -43,7 +43,7 @@ export class Property {
 
 export class Model {
   // reference to rawData
-  protected _rawData: Object;
+  protected _rawData: any = {};
 
   // initialize data sources
   private subject = new Subject<Property | Model>();
@@ -54,31 +54,43 @@ export class Model {
   // initialize logger
   protected logger: Logger = null;
 
-  constructor(private rawData?: Object, skip?: []) {
+  constructor(protected rawData?: any, skip?: string[]) {
     this.logger = LoggerManager.create(this.constructor.name);
-    this.update(rawData);
+    this._rawData = rawData || {};
+    this.update(rawData, skip);
   }
 
-  public getRawData(): Object {
+  public getRawData(): Object {
     return this._rawData;
   }
 
-  protected setNameFromProperty(data: Object, propertyName: string = "name", defaultValue: any = null) {
+  protected setNameFromProperty(
+    data: Object,
+    propertyName: string = 'name',
+    defaultValue: any = null
+  ) {
     let name: string = null;
     if (propertyName in data) {
       name = data[propertyName];
-      if (name && name.length > 0)
-        this["name"] = name;
+      if (name && name.length > 0) this['name'] = name;
     }
     if (!name) {
-      this["name"] = defaultValue;
+      this['name'] = defaultValue;
     }
   }
 
-  public update(rawData: Object) {
+  public update(rawData: Object, skip?: string[]) {
     if (rawData) {
-      Object.assign(this, rawData);
       this._rawData = rawData;
+      if (skip && skip.length > 0) {
+        for (let key of Object.keys(rawData)) {
+          if (!skip.includes(key)) {
+            this[key] = rawData[key];
+          }
+        }
+      } else {
+        Object.assign(this, rawData);
+      }
       this.notifyChanges();
     }
   }

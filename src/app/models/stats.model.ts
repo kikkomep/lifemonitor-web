@@ -48,8 +48,8 @@ export const TestStatus = [
 ];
 
 export class Status {
-  aggregate_test_status: string;
-  latestBuilds: [];
+  aggregate_test_status!: string;
+  latestBuilds: [] = [];
 
   constructor(data: Object) {
     Object.assign(this, data);
@@ -69,27 +69,27 @@ export interface StatsItem {
 }
 
 export class AggregatedStatusStatsItem extends Model implements StatsItem {
-  uuid: string;
-  name: string;
+  uuid!: string;
+  name!: string;
   status: any;
   latestBuilds: any;
-  subscriptions: Array<object>;
+  subscriptions!: Array<object>;
 
-  private static colorMapping: object = {
+  private static colorMapping: { [key: string]: string } = {
     all_passing: 'var(--test-passed)',
     all_failing: 'var(--test-failed)',
     some_passing: 'var(--test-error)',
     unknown: 'var(--test-aborted)',
   };
 
-  constructor(_rawData: Object) {
+  constructor(_rawData: any) {
     super(_rawData);
     this.setNameFromProperty(_rawData, 'name', _rawData['uuid']);
   }
 
-  public update(rawData: Object) {
+  public update(rawData: any, skip?: string[]) {
     if (rawData) {
-      super.update(rawData);
+      super.update(rawData, skip);
       this.setNameFromProperty(rawData, 'name', rawData['uuid']);
     }
   }
@@ -146,12 +146,12 @@ export class AggregatedStatusStatsItem extends Model implements StatsItem {
 }
 
 export class AbstractStats extends Model {
+  [key: string]: any;
   private _statuses: Array<string>;
 
   constructor(statuses: Array<string>, data?: Array<StatsItem>) {
     super();
     this._statuses = statuses;
-    this.logger.debug('Statuses', statuses);
     this['all'] = [];
     for (let s of statuses) {
       if (!Array.isArray(this[s])) this[s] = [];
@@ -165,16 +165,15 @@ export class AbstractStats extends Model {
 
   public add(item: StatsItem) {
     if (item) {
-      this.update([item]);
+      this.updateStats([item]);
     }
   }
 
-  public replace(item: StatsItem, newItem: StatsItem = null) {
+  public replace(item: StatsItem, newItem: StatsItem | null = null) {
     if (!item) return;
     let index = this['all'].findIndex(
       (o: { uuid: string }) => o.uuid === item.uuid
     );
-    this.logger.debug('Delete item from all @index', index);
     if (index !== -1) {
       if (!newItem) {
         this['all'].splice(index, 1);
@@ -182,17 +181,13 @@ export class AbstractStats extends Model {
           index = this[item.getStatus()].findIndex(
             (o: { uuid: string }) => o.uuid === item.uuid
           );
-          this.logger.debug(
-            'Delete item from ' + item.getStatus() + ' @index',
-            index
-          );
           if (index !== -1) {
             this[item.getStatus()].splice(index, 1);
           }
         }
       } else {
         this['all'][index] = newItem;
-        this.update([...this['all']], true);
+        this.updateStats([...this['all']], true);
       }
     }
   }
@@ -201,26 +196,22 @@ export class AbstractStats extends Model {
     this.replace(item);
   }
 
-  public update(data: Array<StatsItem>, removeExisting: boolean = false) {
+  public updateStats(data: Array<StatsItem>, removeExisting: boolean = false) {
     if (!data) return;
     if (removeExisting) this.clear();
 
     this['all'].push(...data);
     for (let s of this._statuses) {
       if (s === 'all') continue;
-      this.logger.debug('Initializing', s);
       this[s].push(...data.filter((item: StatsItem) => item.getStatus() === s));
-      this.logger.debug('Configured', this[s]);
     }
 
     // map status 'not_available' to 'unknown'
     if (this._statuses.indexOf('unknown') != -1) {
       let s: string = 'not_available';
-      this.logger.debug('Initializing', s);
       this['unknown'].push(
         ...data.filter((item: StatsItem) => item.getStatus() === s)
       );
-      this.logger.debug('Configured', this['unknown']);
     }
 
     // notify updates
@@ -246,13 +237,35 @@ export class AbstractStats extends Model {
   }
 }
 
+export class AggregatedStatusStats {
+  all_passing: number = 0;
+  some_passing: number = 0;
+  all_failing: number = 0;
+  unknown: number = 0;
+
+  constructor(data: Record<string, any>) {
+    if (data) {
+      this.all_passing = data['all_passing'] || 0;
+      this.some_passing = data['some_passing'] || 0;
+      this.all_failing = data['all_failing'] || 0;
+      this.unknown = data['not_available'] || 0;
+    }
+  }
+
+  get all(): number {
+    return (
+      this.all_passing + this.some_passing + this.all_failing + this.unknown
+    );
+  }
+}
+
 //export class AggregatedStatusStats extends AbstractStats {
-export class AggregatedStatusStats extends AbstractStats {
-  all: AggregatedStatusStatsItem[];
-  all_passing: AggregatedStatusStatsItem[];
-  some_passing: AggregatedStatusStatsItem[];
-  all_failing: AggregatedStatusStatsItem[];
-  unknown: AggregatedStatusStatsItem[];
+export class AggregatedStatusStatsCollection extends AbstractStats {
+  all: AggregatedStatusStatsItem[] = [];
+  all_passing: AggregatedStatusStatsItem[] = [];
+  some_passing: AggregatedStatusStatsItem[] = [];
+  all_failing: AggregatedStatusStatsItem[] = [];
+  unknown: AggregatedStatusStatsItem[] = [];
 
   constructor(private items?: AggregatedStatusStatsItem[]) {
     super(AggregatedTestStatus, items);
@@ -260,15 +273,15 @@ export class AggregatedStatusStats extends AbstractStats {
 }
 
 export class StatusStatsItem extends Model implements StatsItem {
-  uuid: string;
-  name: string;
+  uuid!: string;
+  name!: string;
   status: any;
-  latestBuilds: TestBuild[];
+  latestBuilds: TestBuild[] = [];
   timestamp: number;
-  duration: number;
-  subscriptions: Array<object>;
+  duration!: number;
+  subscriptions: Array<object> = [];
 
-  constructor(_rawData: Object) {
+  constructor(_rawData: any) {
     super(_rawData);
     this.timestamp = parseInt(_rawData['timestamp']);
   }
@@ -317,14 +330,14 @@ export class StatusStatsItem extends Model implements StatsItem {
 }
 
 export class InstanceStats extends AbstractStats {
-  all: StatusStatsItem[];
-  passed: StatusStatsItem[];
-  failed: StatusStatsItem[];
-  error: StatusStatsItem[];
-  aborted: StatusStatsItem[];
-  running: StatusStatsItem[];
-  waiting: StatusStatsItem[];
-  unavailable: StatusStatsItem[];
+  all: StatusStatsItem[] = [];
+  passed: StatusStatsItem[] = [];
+  failed: StatusStatsItem[] = [];
+  error: StatusStatsItem[] = [];
+  aborted: StatusStatsItem[] = [];
+  running: StatusStatsItem[] = [];
+  waiting: StatusStatsItem[] = [];
+  unavailable: StatusStatsItem[] = [];
 
   constructor(private items?: StatusStatsItem[]) {
     super(TestStatus, items);
