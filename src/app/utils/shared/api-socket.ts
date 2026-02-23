@@ -33,6 +33,8 @@ export class ApiSocket extends Socket {
     // register messageHandler
     this.messageHandler = messageHandler;
 
+    return
+
     // Register 'connect' event listener
     this.on('connect', () => this.onConnect());
     // Register 'disconnect' event listener
