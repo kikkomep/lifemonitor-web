@@ -20,7 +20,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpHandler,
+  HttpInterceptor,
+  HttpRequest,
+} from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
@@ -46,6 +52,8 @@ export class HttpErrorInterceptor implements HttpInterceptor {
     request: HttpRequest<any>,
     next: HttpHandler
   ): Observable<HttpEvent<any>> {
+    // return next.handle(request);
+
     return next.handle(request).pipe(
       catchError((error: HttpErrorResponse) => {
         this.logger.error('Error from error interceptor', error);
@@ -56,8 +64,8 @@ export class HttpErrorInterceptor implements HttpInterceptor {
           this.logger.error('OAuth error detected', error);
           if (!this.authService.isUserLogged()) {
             this.logger.error('User is not logged in');
-            alert('User is not logged in');
-            return;
+            // User not logged in, still propagate the error
+            return throwError(() => error);
           }
           // notify the user
           this.toastr?.error('Session expired', '', { timeOut: 4000 });

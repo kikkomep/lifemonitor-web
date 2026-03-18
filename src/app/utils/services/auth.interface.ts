@@ -20,6 +20,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
+import { Signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { User } from 'src/app/models/user.modes';
 
@@ -37,6 +38,7 @@ export interface Token {
     value: string;
     expiry: string;
   };
+  refreshToken?: string;
 }
 
 /**
@@ -59,6 +61,10 @@ export interface IAuthService {
    * If the user is logged in, it will resolve to the user.
    */
   init(): Observable<User | null>;
+
+  // readonly currentUser: Signal<User | null>;
+
+  // readonly isUserAuthenticated: Signal<boolean>;
 
   /**
    * @returns {Promise<User | null>}

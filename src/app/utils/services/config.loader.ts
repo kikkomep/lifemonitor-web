@@ -34,46 +34,97 @@ export class AppConfigLoader {
   // initialize logger
   private logger: Logger = LoggerManager.create('AppConfigService');
 
-  constructor() { }
+  constructor() {}
 
   public onLoad: Observable<boolean> = this.subject.asObservable();
 
-  public loadConfig(): Observable<any> {
+  public loadConfig(): Observable<object> {
     if (!('configFile' in environment)) {
       return of(this.config);
     }
 
+    console.warn('Trying to load configuration from server...');
+
+    const configUrl = environment['configFile'];
+    console.warn('Loading configuration from:', configUrl);
+
     return from(
-      fetch(environment['configFile'])
-        .then((response) =>
-          response
-            .json()
-            .then((data) => {
-              this.config = Object.assign({}, environment, data);
-              this.logger.info(
-                'Configuration updated from ' + environment['configFile'],
-                this.config
-              );
-              if (environment.production) {
-                LoggerManager.setProductionMode();
-              } else {
-                LoggerManager.setDevelopmentMode();
+      fetch(configUrl)
+        .then((response) => {
+          // Check if response is OK
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          }
+
+          // Check Content-Type header
+          const contentType = response.headers.get('content-type');
+          this.logger.debug('Response Content-Type:', contentType);
+
+          // If content-type is HTML, the server is returning the SPA page instead of JSON
+          if (contentType && contentType.includes('text/html')) {
+            throw new Error(
+              `Server returned HTML instead of JSON. ` +
+                `The web server may be misconfigured to serve the SPA fallback for asset paths. ` +
+                `Ensure '${configUrl}' is excluded from SPA routing.`
+            );
+          }
+
+          // Clone the response so we can check the text first
+          return response
+            .clone()
+            .text()
+            .then((text) => {
+              // Check if response starts with HTML tags
+              if (
+                text.trim().startsWith('<!DOCTYPE') ||
+                text.trim().startsWith('<html')
+              ) {
+                throw new Error(
+                  `Server returned HTML page instead of JSON config. ` +
+                    `URL: ${configUrl}. ` +
+                    `This usually happens when the web server is configured to serve ` +
+                    `index.html for all routes (SPA fallback). ` +
+                    `Fix: Configure your server to serve /assets/ directory as static files ` +
+                    `before the SPA fallback rule.`
+                );
               }
 
-              this.subject.next(true);
-              return this.config;
-            })
-            .catch((error) => {
-              this.logger.error(
-                'Unable to decode configuration data loaded from server',
-                error
-              );
-              return {};
-            })
-        )
+              // Try to parse as JSON
+              try {
+                return JSON.parse(text);
+              } catch (parseError) {
+                throw new Error(
+                  `Invalid JSON in config file. ` +
+                    `URL: ${configUrl}. ` +
+                    `Error: ${parseError.message}. ` +
+                    `First 200 chars: ${text.substring(0, 200)}`
+                );
+              }
+            });
+        })
+        .then((data) => {
+          this.config = Object.assign({}, environment, data);
+          this.logger.info(
+            'Configuration successfully loaded from ' + configUrl,
+            this.config
+          );
+          if (environment.production) {
+            LoggerManager.setProductionMode();
+          } else {
+            LoggerManager.setDevelopmentMode();
+          }
+
+          this.subject.next(true);
+          return this.config;
+        })
         .catch((error) => {
-          this.logger.error('Unable to load configuration from server', error);
-          return {};
+          this.logger.error(
+            'Failed to load configuration from ' + configUrl,
+            error.message
+          );
+          this.logger.warn('Using default environment configuration');
+          this.subject.next(false);
+          return this.config;
         })
     );
   }

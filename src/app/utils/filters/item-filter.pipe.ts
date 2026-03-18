@@ -34,10 +34,10 @@ export class ItemFilterPipe implements PipeTransform {
   private logger: Logger = LoggerManager.create('ItemFilterPipe');
 
   transform(
-    value: StatsItem[],
+    value: any[],
     input: string,
     cryteria: string[] = undefined
-  ): StatsItem[] {
+  ): any[] {
     this.logger.debug('Filter Input: ', input, value);
     if (!input || input === "______ALL_____") return value;
     let data = value;
@@ -46,6 +46,6 @@ export class ItemFilterPipe implements PipeTransform {
         val.name.toLowerCase().indexOf(input.toLowerCase()) >= 0) ||
         ((!cryteria || 'uuid' in cryteria) &&
           val.uuid.toLowerCase().indexOf(input.toLowerCase()) >= 0)
-    ) as unknown as AggregatedStatusStatsItem[];
+    ) as unknown as any[];
   }
 }

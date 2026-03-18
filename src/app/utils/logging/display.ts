@@ -33,6 +33,19 @@ export class Display {
    * @param level Type of log (i.e. DEBUG, INFO, etc...)
    * @param moduleWidth Width of the logger name. If the *moduleName* is less than this spaces will be added as padding.
    */
+
+  private static allowsOnly = [];
+
+  private static mutes = [];
+
+  static allowOnly(moduleNames: string[]) {
+    Display.allowsOnly = moduleNames;
+  }
+
+  static mute(moduleNames: string[]) {
+    Display.mutes = moduleNames;
+  }
+
   static msg(
     message: string,
     params: any[],
@@ -45,6 +58,18 @@ export class Display {
       LoggerManager.isProductionMode() ||
       !LoggerManager.isLevelAllowed(level) ||
       LoggerManager.isMuted(moduleName)
+    )
+      return;
+    if (
+      moduleName &&
+      Display.allowsOnly.length > 0 &&
+      !Display.allowsOnly.includes(moduleName)
+    )
+      return;
+    if (
+      moduleName &&
+      Display.mutes.length > 0 &&
+      Display.mutes.includes(moduleName)
     )
       return;
     let color: string;

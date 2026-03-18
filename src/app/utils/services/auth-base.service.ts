@@ -27,12 +27,21 @@ import { User } from 'src/app/models/user.modes';
 import { Logger, LoggerManager } from '../logging';
 import { IAuthService, Token } from './auth.interface';
 import { AppConfigService } from './config.service';
+import { computed, signal } from '@angular/core';
 
 export abstract class AuthBaseService implements IAuthService {
   // reference to the http client
   protected httpClient: HttpClient = null;
   // reference to the config service
   protected config: AppConfigService = null;
+
+  protected _currentUser = signal<User>(null);
+
+  readonly _userAuthenticated = signal<boolean>(false);
+  
+  readonly currentUser = this._currentUser.asReadonly();
+
+  readonly isUserAuthenticated = this._userAuthenticated.asReadonly();
 
   // key used to store a flag in the local storage
   protected lifemonitorUserKey: string = 'lifemonitor-user';
@@ -140,7 +149,7 @@ export abstract class AuthBaseService implements IAuthService {
   protected _fetchUserData(
     skipIfNone: boolean = false
   ): Observable<User | null> {
-    this.logger.warn('fetchUserData', this.baseUrl);
+    this.logger.debug('fetchUserData', this.baseUrl);
     // fetch current token
     const accessToken = this.getToken();
     const useToken = accessToken !== null && accessToken !== undefined;
@@ -176,6 +185,9 @@ export abstract class AuthBaseService implements IAuthService {
       .pipe(
         map((data: any) => {
           this.setUserData(data, true);
+          const currentUser = new User(data);
+          this._currentUser.set(currentUser);
+          this._userAuthenticated.set(true);
           this.logger.debug('User data fetched', data);
           return new User(data);
         }),
@@ -211,15 +223,11 @@ export abstract class AuthBaseService implements IAuthService {
       (error.status == 401 ||
         (error.status == 403 &&
           !(
-            ('title' in error.error &&
-              error.error['title'] === 'Rate Limit Exceeded') ||
-            ('detail' in error.error &&
-              error.error['detail'] ===
-                'User not authorized to get workflow data')
+            error.error?.title === 'Rate Limit Exceeded' ||
+            error.error?.detail === 'User not authorized to get workflow data'
           )) ||
         (error.status == 500 &&
-          'extra_info' in error.error &&
-          error.error['extra_info']['exception_type'] == 'OAuthError'))
+          error.error?.extra_info?.exception_type == 'OAuthError'))
     );
   }
 }

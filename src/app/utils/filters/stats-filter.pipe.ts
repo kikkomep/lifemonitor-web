@@ -23,7 +23,7 @@ SOFTWARE.
 import { Pipe, PipeTransform } from '@angular/core';
 import {
   AggregatedStatusStatsItem,
-  AggregatedStatusStats,
+  AggregatedStatusStatsCollection,
 } from 'src/app/models/stats.model';
 import { Logger, LoggerManager } from '../logging';
 
@@ -37,10 +37,10 @@ export class StatsFilterPipe implements PipeTransform {
   private logger: Logger = LoggerManager.create('StatsFilterPipe');
 
   transform(
-    value: AggregatedStatusStats,
+    value: AggregatedStatusStatsCollection,
     input: string,
     cryteria: string[] = undefined
-  ): AggregatedStatusStats {
+  ): AggregatedStatusStatsCollection {
     this.logger.debug('Filter Input: ', input, value);
     if (!input || input === "______ALL_____") return value;
     let data = value.all;
@@ -51,6 +51,6 @@ export class StatsFilterPipe implements PipeTransform {
         ((!cryteria || 'uuid' in cryteria) &&
           val.uuid.toLowerCase().indexOf(input.toLowerCase()) >= 0)
     ) as unknown) as AggregatedStatusStatsItem[];
-    return new AggregatedStatusStats(filteredItems);
+    return new AggregatedStatusStatsCollection(filteredItems);
   }
 }
