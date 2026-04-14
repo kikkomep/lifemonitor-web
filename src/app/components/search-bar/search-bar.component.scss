@@ -2,14 +2,52 @@
   border-color: #ced4da;
 }
 
-.browse-disabled {
-  background-color: var(--eosc-green);
-  color: white;
+// Browse/Dashboard Button Styling
+button.btn.browse-disabled,
+button.btn.browse-enabled {
+  // Match btn-primary exactly - use !important to override Bootstrap
+  font-size: 1rem !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  padding: 0.375rem 0.75rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+  min-height: unset !important;
+  height: auto !important;
+
+  i {
+    font-size: inherit !important;
+    line-height: 1 !important;
+    margin-right: 0.25rem !important;
+    margin-left: 0.25rem !important;
+  }
+
+  span {
+    font-size: inherit !important;
+    line-height: inherit !important;
+  }
 }
 
-.browse-enabled {
-  background-color: var(--eosc-green-dark);
-  color: white;
+button.btn.browse-disabled {
+  background-color: var(--eosc-green) !important;
+  border-color: var(--eosc-green) !important;
+  color: white !important;
+
+  &:hover {
+    background-color: var(--eosc-green-dark) !important;
+    border-color: var(--eosc-green-dark) !important;
+  }
+}
+
+button.btn.browse-enabled {
+  background-color: white !important;
+  border-color: var(--eosc-green) !important;
+  color: var(--eosc-green-dark) !important;
+
+  &:hover {
+    background-color: var(--eosc-green-light) !important;
+  }
 }
 
 button:disabled,

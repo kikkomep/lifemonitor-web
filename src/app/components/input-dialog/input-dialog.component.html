@@ -20,33 +20,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 
-<!-- Modal -->
-<div class="modal fade" id="inputModalDialog" tabindex="-1" role="dialog" aria-labelledby="inputModalDialog"
-  aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered" role="document">
+<!-- Angular Modal - No Bootstrap/jQuery -->
+@if (isVisible) {
+<div class="modal-overlay" (click)="handleBackdropClick($event)">
+  <div
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="name"
+  >
     <div class="modal-content">
       @if (title) {
-        <div class="modal-header">
-          <h5 class="modal-title" [innerHTML]="title"></h5>
-        </div>
+      <div class="modal-header">
+        <h5 class="modal-title" [innerHTML]="title"></h5>
+      </div>
       }
       <div class="modal-body">
         @if (enableClose) {
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        }
-
-        @if (!iconImage) {
-          <div class="text-center p-5 text-primary">
-            <i class="{{iconClass}} {{iconClassSize}}"></i>
-          </div>
-        }
-
-        @if (iconImage) {
-          <div class="text-center p-5 text-primary">
-            <img src="{{iconImage}}" width="{{iconImageSize}}">
-          </div>
+        <button type="button" class="close" (click)="hide()" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+        } @if (!iconImage) {
+        <div class="text-center p-5 text-primary">
+          <i class="{{ iconClass }} {{ iconClassSize }}"></i>
+        </div>
+        } @if (iconImage) {
+        <div class="text-center p-5 text-primary">
+          <img [src]="iconImage" [width]="iconImageSize" />
+        </div>
         }
 
         <div class="text-center">
@@ -55,21 +56,29 @@ SOFTWARE.
         </div>
       </div>
       @if (enableCancel || onConfirm) {
-        <div class="modal-footer">
-          <div class="col-md-12 text-center p-2">
-            @if (enableCancel) {
-              <button type="button" class="btn btn-secondary btn-lg m-1" data-dismiss="modal" style="width: 100px;"
-                [innerHTML]="cancelText" (click)="cancel()">
-              </button>
-            }
-            @if (onConfirm) {
-              <button type="button" class="btn btn-primary btn-lg m-1" style="width: 100px;" (click)="confirm()"
-                [innerHTML]="confirmText">
-              </button>
-            }
-          </div>
+      <div class="modal-footer">
+        <div class="col-md-12 text-center p-2">
+          @if (enableCancel) {
+          <button
+            type="button"
+            class="btn btn-secondary btn-lg m-1"
+            style="min-width: 180px"
+            [innerHTML]="cancelText"
+            (click)="cancel()"
+          ></button>
+          } @if (onConfirm) {
+          <button
+            type="button"
+            class="btn btn-primary btn-lg m-1"
+            style="min-width: 180px"
+            (click)="confirm()"
+            [innerHTML]="confirmText"
+          ></button>
+          }
         </div>
+      </div>
       }
     </div>
   </div>
 </div>
+}

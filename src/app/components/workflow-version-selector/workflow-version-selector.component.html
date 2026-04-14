@@ -21,38 +21,53 @@ SOFTWARE.
 -->
 
 @if (isLoading()) {
-  <div class="text-muted">
-    <i class="fas fa-2x fa-sync-alt"></i>
+<div class="text-muted">
+  <i class="fas fa-2x fa-sync-alt"></i>
+</div>
+} @if (!isLoading()) {
+<div class="flex selector-container">
+  @if (showLabel) {
+  <div
+    class="item-label text-bold py-0 mb-n1"
+    [ngClass]="{ 'd-inline-block': labelInLine, 'm-0': labelInLine }"
+    style="margin-right: 45px; font-weight: 600"
+  >
+    version:
   </div>
-}
-@if (!isLoading()) {
-  <div class="flex selector-container">
-    @if (showLabel) {
-      <div class="item-label text-bold py-0 mb-n1"
-        [ngClass]="{'d-inline-block': labelInLine, 'm-0': labelInLine}" style="margin-right: 45px; font-weight:600;">
-      version: </div>
-    }
-    <p-dropdown [options]="versions" [(ngModel)]="selectedVersion" optionLabel="name" placeholder="Select a version"
-      styleClass="selector-container {{selectorClass}}" [disabled]="isLoading()" autoWidth="false"
-      [style]="{'width':selectorWidth}">
-      <ng-template pTemplate="selectedItem">
-        @if (selectedVersion) {
-          <div class="flex align-items-center gap-2">
-            @if (selectedVersion.isLatest) {
-              <span class='mx-1 badge badge-success' style='font-size: 0.8em;'>latest</span>
-            }
-            <span>{{ selectedVersion.name }}</span>
-          </div>
+  }
+  <p-dropdown
+    [options]="versions"
+    [(ngModel)]="selectedVersion"
+    optionLabel="version"
+    placeholder="Select a version"
+    styleClass="selector-container {{ selectorClass }}"
+    [disabled]="isLoading()"
+    autoWidth="false"
+    appendTo="body"
+    [style]="{ width: selectorWidth }"
+  >
+    <ng-template pTemplate="selectedItem">
+      @if (selectedVersion) {
+      <div class="flex align-items-center gap-2">
+        @if (selectedVersion.isLatest) {
+        <span class="mx-1 badge badge-success" style="font-size: 0.8em"
+          >latest</span
+        >
         }
-      </ng-template>
-      <ng-template let-version pTemplate="item">
-        <div class="flex align-items-center gap-2 text-right">
-          @if (version.isLatest) {
-            <span class='mx-1 badge badge-success' style='font-size: 0.8em;'>latest</span>
-          }
-          <span>{{ version.name }}</span>
-        </div>
-      </ng-template>
-    </p-dropdown>
-  </div>
+        <span>{{ selectedVersion.version }}</span>
+      </div>
+      }
+    </ng-template>
+    <ng-template let-version pTemplate="item">
+      <div class="flex align-items-center gap-2 text-right">
+        @if (version.isLatest) {
+        <span class="mx-1 badge badge-success" style="font-size: 0.8em"
+          >latest</span
+        >
+        }
+        <span>{{ version.version }}</span>
+      </div>
+    </ng-template>
+  </p-dropdown>
+</div>
 }

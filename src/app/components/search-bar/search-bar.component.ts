@@ -45,6 +45,7 @@ export class SearchBarComponent implements OnInit {
   _searchAllValues: boolean = false;
   browseButtonEnabled: boolean = false;
 
+  @Input() disabled: boolean = false;
   @Input() goBackButtonName: string;
   @Input() enableBrowseButton: string;
   @Input() searchButtonName: string = 'Search';

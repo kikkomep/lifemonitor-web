@@ -1,0 +1,45 @@
+<div class="latest-build-container" *ngIf="getLatestBuild() as build">
+  <div class="build-header">
+    <span class="build-label">Latest Build</span>
+    <span class="build-time" [title]="build.timestamp">
+      {{ formatTimestamp(build.timestamp) }}
+    </span>
+  </div>
+
+  <div class="build-info" [class.has-error]="build.errorMessage">
+    <div class="build-status-row">
+      <div
+        class="status-badge"
+        [style.background-color]="getStatusColor(build.status)"
+        [style.color]="
+          build.status.toLowerCase() === 'error' ||
+          build.status.toLowerCase() === 'waiting'
+            ? '#333'
+            : '#fff'
+        "
+      >
+        <span class="status-icon">{{ getStatusIcon(build.status) }}</span>
+        <span class="status-text">{{ build.status }}</span>
+      </div>
+
+      <div class="duration-badge" *ngIf="build.duration > 0">
+        <span class="duration-icon">⏱</span>
+        <span class="duration-text">{{ formatDuration(build.duration) }}</span>
+      </div>
+    </div>
+
+    <div class="build-name" *ngIf="build.name && build.name !== 'Unknown'">
+      {{ build.name }}
+    </div>
+
+    <div class="error-message" *ngIf="build.errorMessage">
+      <span class="error-icon">⚠</span>
+      <span class="error-text">{{ build.errorMessage }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="no-build" *ngIf="!getLatestBuild()">
+  <span class="no-build-icon">📭</span>
+  <span class="no-build-text">No builds available</span>
+</div>

@@ -33,7 +33,7 @@ import {
 import { ChartType } from 'chart.js';
 import {
   AbstractStats,
-  AggregatedStatusStats,
+  AggregatedStatusStatsCollection,
   InstanceStats,
 } from 'src/app/models/stats.model';
 import { Logger, LoggerManager } from 'src/app/utils/logging';
@@ -152,7 +152,7 @@ export class StatsPieChartComponent implements OnInit, OnChanges {
   }
 
   public getColors() {
-    return this.stats instanceof AggregatedStatusStats
+    return this.stats instanceof AggregatedStatusStatsCollection
       ? ['#1f8787', '#f9b233', '#dc3545', 'grey']
       : this.stats instanceof InstanceStats
       ? [
@@ -168,7 +168,7 @@ export class StatsPieChartComponent implements OnInit, OnChanges {
   }
 
   public getLabels() {
-    return this.stats instanceof AggregatedStatusStats
+    return this.stats instanceof AggregatedStatusStatsCollection
       ? [['Passing'], ['Some passing'], ['Failing'], ['Unavailable']]
       : this.stats instanceof InstanceStats
       ? [

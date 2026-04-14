@@ -20,226 +20,227 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 
-<div class="row mx-lg-2 mt-3 mt-lg-0 h-100 align-items-top header-title" style="font-weight: 300; color: gray;">
-  <div class="col-12">
-    <div class="row">
-      <div class="col-2 align-middle header-title-icon" style="color: {{ workflow.color }}">
-        <i class="{{ workflow.statusIcon }}"></i>
-      </div>
-      @if (!suite) {
-        <div class="col-10 header-title-text" style="color: {{ workflow.color }};">
-          {{ workflow.name }}
-        </div>
-      }
+@if (workflow) {
+<div class="workflow-header-card">
+  <!-- Title Section -->
+  <div class="workflow-title-section">
+    <div class="status-icon" [class]="'status-' + workflowStatus()">
+      <i class="{{ workflowStatusIcon() }}"></i>
+    </div>
+
+    <div class="title-content">
+      <h1 class="workflow-name">{{ workflowName() }}</h1>
       @if (suite) {
-        <div class="col-10 header-title-text" style="color: {{ workflow.color }};">
-          {{ workflow.name }}: <span class="font-weight-bolder">{{ suite.name }}</span>
-        </div>
+      <p class="suite-name">{{ suite.name }}</p>
       }
     </div>
-    <!-- row -->
-  </div>
-</div>
 
-<div class="row mx-lg-2 mx-sm-0 mt-0 h-100 align-items-top" style="font-weight: 300; color: gray;">
-  <div class="col-12 col-lg-9 col-xl-6">
+    <div class="badges">
+      <!-- Workflow Type Icon - separate and centered -->
+      <div class="workflow-type-icon-wrapper" *ngIf="workflowTypeIcon()">
+        <img
+          [src]="workflowTypeIcon()"
+          class="workflow-type-icon"
+          alt="Workflow type"
+        />
+      </div>
 
-    @if (suite) {
-      <div class="row" style="font-size: 1.0rem;">
-        <div class="col-2 p-0 text-center" style="max-width: 50px">
-          <i class="fas fa-solid fa-cubes"></i>
-        </div>
-        <div class="col-9">
-          <b>suite uuid: </b>{{ suite.uuid }}
-        </div>
-      </div>
-    }
-    <!-- row -->
-
-    <div class="row" style="font-size: 1.0rem;">
-      <div class="col-2 p-0 text-center" style="max-width: 50px">
-        <!-- <img class="mx-3" src="{{ workflow.typeIcon }}" height="18" /> -->
-        <i class="fas fa-solid fa-fingerprint"></i>
-      </div>
-      <div class="col-10 mx-0">
-        <b>workflow uuid: </b>{{ workflow.uuid }}
-      </div>
-    </div>
-    <!-- row -->
-
-    <div class="row" style="font-size: 1.0rem;">
-      <div class="col-2 p-0 text-center" style="max-width: 50px">
-        <!-- <img class="mx-3" src="{{ workflow.typeIcon }}" height="25" /> -->
-        <i class="fas fa-database"></i>
-      </div>
-      <div class="col-10">
-        <b>workflow origin: </b><a href="{{ workflow.originLink }}">{{ workflow.originLink }}</a>
-      </div>
-    </div>
-    <!-- row -->
-
-    <div class="row" style="font-size: 1.0rem;">
-      <div class="col-2 p-0 text-center" style="max-width: 50px">
-        <!-- <img class="mx-3" src="{{ workflow.typeIcon }}" height="25" /> -->
+      <span class="badge badge-type">
+        {{ workflowType() }}
+      </span>
+      <span class="badge badge-version">
         <i class="fas fa-code-branch"></i>
-      </div>
-      <div class="col-10">
-        <b>workflow version: </b>{{ workflow.version['version'] }}
-      </div>
+        {{ workflowVersion() }}
+      </span>
+      <span
+        class="badge"
+        [class]="
+          'badge-visibility ' + (workflowIsPublic() ? 'public' : 'private')
+        "
+      >
+        <i class="fas {{ workflowIsPublic() ? 'fa-globe' : 'fa-lock' }}"></i>
+        {{ workflowIsPublic() ? 'Public' : 'Private' }}
+      </span>
+      <span class="badge badge-status" [class]="'status-' + workflowStatus()">
+        <i class="{{ workflowStatusIcon() }}"></i>
+        {{
+          workflowStatus() === 'not_available' ? 'No suites' : workflowStatus()
+        }}
+      </span>
     </div>
-    <!-- row -->
+  </div>
 
-    <div class="row" style="font-size: 1.0rem;">
-      <div class="col-2 p-0 text-center" style="max-width: 50px">
-        <!-- <img class="mx-3" src="{{ workflow.typeIcon }}" height="25" /> -->
-        <i class="fas fa-solid fa-cog"></i>
-      </div>
-      <div class="col-10">
-        <b>workflow type: </b>{{ workflow.type }}
-      </div>
-    </div>
-    <!-- row -->
+  <!-- Info Grid -->
+  <div class="workflow-info-grid">
+    <!-- Left: Info List -->
+    <div class="info-section">
+      <div class="info-list">
+        <!-- UUID -->
+        <div class="info-item">
+          <div class="info-icon">
+            <i class="fas fa-fingerprint"></i>
+          </div>
+          <div class="info-content">
+            <span class="info-label">UUID</span>
+            <span
+              class="info-value copyable-value uuid-value"
+              (click)="copyToClipboard(workflowUuid(), 'UUID')"
+              title="Click to copy UUID"
+            >
+              {{ workflowUuid() }}
+            </span>
+          </div>
+        </div>
 
-    @if (workflow?.submitter) {
-      <div class="row" style="font-size: 1.0rem;">
-        <div class="col-2 p-0 text-center" style="max-width: 50px">
-          <i class="fas fa-solid fa-user"></i>
+        <!-- Submitter -->
+        @if (workflowSubmitter()) {
+        <div class="info-item">
+          <div class="info-icon">
+            <i class="fas fa-user"></i>
+          </div>
+          <div class="info-content">
+            <span class="info-label">Submitter</span>
+            <span class="info-value">{{ workflowSubmitter()?.username }}</span>
+          </div>
         </div>
-        <div class="col-10">
-          <b>workflow submitter: </b>{{ workflow.submitter['username'] }}
-        </div>
-      </div>
-    }
-    <!-- row -->
+        }
 
-    @if (workflow.version && workflow.authors && workflow.authors.length > 0) {
-      <div class="row"
-        style="font-size: 1.0rem;">
-        <div class="col-2 p-0 text-center" style="max-width: 50px">
-          <i class="fas fa-solid fa-users"></i>
-        </div>
-        <div class="col-10">
-          <b>workflow author@if (workflow.authors.length > 1) {
-            <span>s</span>
-          }: </b>
-          @for (author of workflow.authors; track author; let a_index = $index) {
-            <div class="d-inline">
-              @if (author.url) {
-                <div class="d-inline">
-                  <a href="{{author.url}}">{{ author.name }}</a>@if (a_index < workflow.authors.length - 1) {
-                  <span class="m-0 p-0"
-                  >, </span>
+        <!-- Authors -->
+        @if (workflowAuthors() && workflowAuthors().length > 0) {
+        <div class="info-item">
+          <div class="info-icon">
+            <i class="fas fa-users"></i>
+          </div>
+          <div class="info-content">
+            <span class="info-label">
+              Author{{ workflowAuthors().length > 1 ? 's' : '' }}
+            </span>
+            <div class="authors-list">
+              @for (author of workflowAuthors(); track author; let i = $index) {
+              <span class="info-value">
+                @if (author.url) {
+                <a [href]="author.url" target="_blank" class="author-link">
+                  {{ author.name }}
+                </a>
+                } @else {
+                <span class="author-name">{{ author.name }}</span>
+                } @if (i < workflowAuthors().length - 1) {
+                <span>, </span>
                 }
-              </div>
-            }
-            @if (!author.url) {
-              <div class="d-inline">{{ author.name }}@if (a_index < workflow.authors.length - 1) {
-                <span class="m-0 p-0"
-                >, </span>
+              </span>
               }
             </div>
-          }
+          </div>
         </div>
+        }
+
+        <!-- Origin -->
+        <div class="info-item">
+          <div class="info-icon">
+            <i class="fas fa-database"></i>
+          </div>
+          <div class="info-content">
+            <span class="info-label">Origin</span>
+            <span class="info-value origin-link">
+              <a [href]="workflowOriginLink()" target="_blank">
+                {{ workflowOriginLink() }}
+              </a>
+            </span>
+          </div>
+        </div>
+
+        <!-- Created Date -->
+        @if (workflowCreated()) {
+        <div class="info-item">
+          <div class="info-icon">
+            <i class="fas fa-calendar-plus"></i>
+          </div>
+          <div class="info-content">
+            <span class="info-label">Created</span>
+            <span class="info-value">{{
+              workflowCreated() | date: 'medium'
+            }}</span>
+          </div>
+        </div>
+        }
+
+        <!-- Modified Date -->
+        @if (workflowModified()) {
+        <div class="info-item">
+          <div class="info-icon">
+            <i class="fas fa-calendar-check"></i>
+          </div>
+          <div class="info-content">
+            <span class="info-label">Modified</span>
+            <span class="info-value">{{
+              workflowModified() | date: 'medium'
+            }}</span>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- Right: Action Buttons -->
+    <div class="actions-section">
+      <!-- Registry Link -->
+      @if (firstRegistry()) {
+      <a
+        [href]="getRegistryLink(firstRegistry().identifier)"
+        target="_blank"
+        class="action-button registry-button"
+        pTooltip="View workflow on {{ firstRegistry().name }}"
+        tooltipPosition="left"
+      >
+        <img
+          src="/assets/img/logo/registries/workflowhub.svg"
+          alt="Registry"
+          class="registry-icon"
+        />
+        <span class="action-label">
+          View on {{ firstRegistry().name }}
+          <i class="fas fa-external-link-alt"></i>
+        </span>
+      </a>
+      }
+
+      <!-- GitHub Link -->
+      @if (workflowGithubOrigin()) {
+      <a
+        [href]="workflowOriginLink()"
+        target="_blank"
+        class="action-button"
+        pTooltip="View workflow on GitHub"
+        tooltipPosition="left"
+      >
+        <img src="/assets/img/logo/testingServices/github.png" alt="GitHub" />
+        <span class="action-label">
+          View on GitHub
+          <i class="fas fa-external-link-alt"></i>
+        </span>
+      </a>
+      }
+
+      <!-- RO-Crate Download -->
+      @if (workflowBasedOnLink()) {
+      <div
+        class="action-button rocrate-action"
+        (click)="downloadROCrate()"
+        pTooltip="Download RO-Crate"
+        tooltipPosition="left"
+      >
+        <img
+          src="/assets/img/logo/crates/ro-crate-w-text.png"
+          alt="RO-Crate"
+          style="height: 35px"
+        />
+        <span class="action-label">
+          Download RO-Crate
+          <i class="fas fa-download"></i>
+        </span>
+      </div>
       }
     </div>
   </div>
-}
-<!-- row -->
-
-@if (workflow.basedOnLink) {
-  <div class="row" style="font-size: 1.0rem;">
-    <div class="col-2 p-0 text-center" style="max-width: 50px">
-      <!-- <img class="mx-3" src="/assets/img/logo/brand/github-dark.png" height="20" /> -->
-      <i class="fab fa-github" style="font-size: 1.2rem;"></i>
-    </div>
-    <div class="col-10" style="color: gray;">
-      <b>workflow based on: </b>
-      <a href="{{ workflow.basedOnLink }}" target="_blank">
-        {{workflow.basedOnLink}}
-      </a>
-    </div>
-  </div>
-}
-<!-- /.row -->
-
-@for (r of workflow.registries; track r) {
-  <div class="row" style="font-size: 1.0rem;">
-    <div class="col-2 p-0 text-center" style="max-width: 50px">
-      <img class="mx-2" src="/assets/img/logo/registries/workflowhub.svg" height="25" />
-    </div>
-    <div class="col-10" style="color: gray;">
-      <b>workflow registered on {{ r.name }}: </b>
-      <a href="{{ workflow.getRegistryLink(r.identifier) }}" target="_blank">
-        {{workflow.getRegistryLink(r.identifier)}}
-        <i class="fas fa-xs fa-external-link-alt mx-2"></i>
-      </a>
-    </div>
-  </div>
-}
-<!-- /.row -->
-
-@if (workflow.basedOnLink) {
-  <div class="row" style="font-size: 1.0rem;">
-    <div class="col-2 p-0 text-center" style="max-width: 50px">
-      <img class="" src="/assets/img/logo/crates/ro-crate-w-text.png" height="25" />
-      <!-- <i class="fab fa-github ml-3"></i> -->
-    </div>
-    <div class="col-10" style="color: gray;">
-      <b>workflow ROCrate: </b>
-      <a href="{{roCrateDownloadUrl}}" (click)="downloadROCrate()">
-        {{roCrateDownloadUrl}}
-      </a>
-    </div>
-  </div>
-}
-<!-- /.row -->
 </div>
-<!-- /.col -->
-
-<!-- TODO: fix alignment with more than 2 registries -->
-<div class="col-12 col-lg-3 col-xl-6 d-none d-lg-block">
-  <div class="d-flex flex-row justify-content-end align-items-end">
-
-    @if (firstRegistry) {
-      <div class="xcol-xl-4 d-none d-xl-inline-block">
-        <a style="margin-top: 25px;" class="hvr-float-shadow" data-html="true" data-toggle="tooltip" target="_blank"
-          tooltipPosition="bottom"
-          pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i>click to see the workflow on <b>{{firstRegistry.name}}</b> registry<i class='fas fa-sm fa-external-link-alt mx-1'></i></div>"
-          href="{{workflow.getRegistryLink(firstRegistry.identifier)}}">
-          <img src="/assets/img/logo/registries/workflowhub.svg" class="p-0 m-0" height="110" />
-          <div class="text-center" style="margin-top: -12px; font-size: 0.8rem;">
-            <span>see on <b>{{firstRegistry.name}}</b></span>
-            <i class="fas fa-sm fa-external-link-alt mx-1"></i>
-          </div>
-        </a>
-      </div>
-    }
-    <!-- /.row -->
-
-    @if (workflow.githubOrigin) {
-      <div class="xcol-xl-4 d-none d-xl-inline-block">
-        <a style="margin-top: 40px;" class="hvr-float-shadow" data-html="true" data-toggle="tooltip" target="_blank"
-          tooltipPosition="bottom"
-          pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i>click to see the workflow on <b>GitHub</b><i class='fas fa-sm fa-external-link-alt mx-1'></i></div>"
-          href="{{workflow.originLink}}">
-          <img src="/assets/img/logo/testingServices/github.png" class="p-0 m-0" height="80" />
-          <div class="text-center" style="margin-top: 0px; font-size: 0.8rem;">
-            <span>see on <b>GitHub</b></span>
-            <i class="fas fa-sm fa-external-link-alt mx-1"></i>
-          </div>
-        </a>
-      </div>
-    }
-    <!-- /.col -->
-
-    <div class="xcol-lg-12 col-xl-4 d-none d-lg-inline-block text-center ml-5 mr-0">
-      <div class="row" style="min-width: 190px;">
-        <rocrate-logo [workflow]="workflow"></rocrate-logo>
-      </div>
-    </div>
-    <!-- /.col -->
-  </div>
-  <!-- /.row -->
-</div>
-</div>
-<!-- /.row -->
+}

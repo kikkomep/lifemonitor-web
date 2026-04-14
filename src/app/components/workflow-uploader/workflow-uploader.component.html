@@ -21,40 +21,73 @@ SOFTWARE.
 -->
 
 <!-- Modal -->
-<div class="modal fade" id="uploaderDialog" tabindex="-1" role="dialog" aria-labelledby="uploaderDialog"
-  aria-hidden="true">
+<div
+  class="modal fade"
+  id="uploaderDialog"
+  tabindex="-1"
+  role="dialog"
+  aria-labelledby="uploaderDialog"
+  aria-hidden="true"
+  data-backdrop="static"
+  data-keyboard="false"
+>
   <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
     <div class="modal-content">
-      @if (processing()) {
-        <div class="overlay m-auto p-0 text-center bg-gradient-white">
-          <div style="display: table; width: 100%; height: 100%">
-            <app-loader [enabled]="processing" loadingText="... registering ..."></app-loader>
+      <!-- Enhanced Header with Icon and Title -->
+      <div class="modal-header-custom">
+        <div class="header-icon-wrapper">
+          @if (!iconImage && iconClass) {
+          <i class="{{ iconClass }}"></i>
+          } @if (iconImage) {
+          <img src="{{ iconImage }}" alt="Workflow" />
+          }
+        </div>
+        @if (title) {
+        <h3 class="modal-title-custom" [innerHtml]="title"></h3>
+        }
+        <button
+          type="button"
+          class="close-btn"
+          data-dismiss="modal"
+          aria-label="Close"
+        >
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Loading Overlay - positioned inside modal-body only -->
+        @if (processing()) {
+        <div class="modal-loading-overlay">
+          <div class="spinner-wrapper">
+            <div
+              class="spinner-border text-primary mb-3"
+              role="status"
+              style="width: 3rem; height: 3rem"
+            >
+              <span class="sr-only">Loading...</span>
+            </div>
+            <div class="text-primary font-weight-bold h5">
+              Registering workflow...
+            </div>
+            <div class="text-muted small mt-2">
+              Please wait while we process your request
+            </div>
           </div>
         </div>
-      }
-
-      <div class="text-center text-primary mt-4">
-        @if (!iconImage && iconClass) {
-          <i class="{{ iconClass }} {{ iconClassSize }}"></i>
         }
-        @if (iconImage) {
-          <img src="{{ iconImage }}" width="{{ iconImageSize }}">
-        }
-      </div>
-      @if (title) {
-        <div class="modal-header text-center m-auto">
-          <h3 class="modal-title text-weight-bold" [innerHtml]="title"></h3>
-        </div>
-      }
-      <div class="modal-body">
         <div class="card card-default">
           <div class="card-body p-0">
             <div class="bs-stepper" id="uploaderStepper">
               <div class="bs-stepper-header" role="tablist">
                 <!-- (1) Select Workflow Source -->
                 <div class="step" data-target="#source-part">
-                  <button type="btn btn-primary" class="step-trigger" role="tab" aria-controls="source-part"
-                    id="source-part-trigger">
+                  <button
+                    type="btn btn-primary"
+                    class="step-trigger"
+                    role="tab"
+                    aria-controls="source-part"
+                    id="source-part-trigger"
+                  >
                     <span class="bs-stepper-circle">1</span>
                     <span class="bs-stepper-label">Workflow source</span>
                   </button>
@@ -63,8 +96,13 @@ SOFTWARE.
 
                 <!-- (2) Select Workflow -->
                 <div class="step" data-target="#workflow-part">
-                  <button type="btn btn-primary" class="step-trigger" role="tab" aria-controls="workflow-part"
-                    id="workflow-part-trigger">
+                  <button
+                    type="btn btn-primary"
+                    class="step-trigger"
+                    role="tab"
+                    aria-controls="workflow-part"
+                    id="workflow-part-trigger"
+                  >
                     <span class="bs-stepper-circle">2</span>
                     <span class="bs-stepper-label">Workflow details</span>
                   </button>
@@ -74,224 +112,459 @@ SOFTWARE.
               <!-- Content of steps -->
               <div class="bs-stepper-content">
                 <!-- PART 1: Workflow source -->
-                <div id="source-part" class="content px-2" style="width: 100%" role="tabpanel"
-                  aria-labelledby="source-part-trigger">
+                <div
+                  id="source-part"
+                  class="content px-2"
+                  style="width: 100%"
+                  role="tabpanel"
+                  aria-labelledby="source-part-trigger"
+                >
                   <div class="font-weight-light text-muted">
                     Select the source of the workflow to be registered
                   </div>
                   <div class="form-group">
                     <div class="icheck-primary">
-                      <input type="radio" id="radioPrimary1" name="workflowSource" (change)="setSource('localRoCrate')"
-                        checked />
+                      <input
+                        type="radio"
+                        id="radioPrimary1"
+                        name="workflowSource"
+                        (change)="setSource('localRoCrate')"
+                        checked
+                      />
                       <label for="radioPrimary1">
                         Local RO-Crate Archive
                       </label>
                     </div>
                     <div class="icheck-primary">
-                      <input type="radio" id="radioPrimary2" name="workflowSource"
-                        (change)="setSource('remoteRoCrate')" />
+                      <input
+                        type="radio"
+                        id="radioPrimary2"
+                        name="workflowSource"
+                        (change)="setSource('remoteRoCrate')"
+                      />
                       <label for="radioPrimary2">
                         Remote RO-Crate Archive
                       </label>
                     </div>
                     <div class="icheck-primary">
-                      <input type="radio" id="radioPrimary3" name="workflowSource" (change)="setSource('registry')" />
+                      <input
+                        type="radio"
+                        id="radioPrimary3"
+                        name="workflowSource"
+                        (change)="setSource('registry')"
+                      />
                       <label for="radioPrimary3">
                         Registry Workflow
-                        <span class="text-muted" style="font-weight: normal">(e.g. workflow registered on
-                          <b>WorkflowHub</b>)</span>
-                        </label>
-                      </div>
+                        <span class="text-muted" style="font-weight: normal"
+                          >(e.g. workflow registered on
+                          <b>WorkflowHub</b>)</span
+                        >
+                      </label>
                     </div>
+                  </div>
 
-                    <!-- (1a) Select workflow RO-Crate file -->
-                    <div class="p-4">
-                      @if (source === 'remoteRoCrate') {
-                        <div>
-                          <div class="form-group">
-                            <label for="roCrateUrl" class="m-0">
-                              Remote RO-Crate Archive (<i class="fas fa-star-of-life fa-xs text-muted"></i>)
-                            </label>
-                            <div class="text-muted font-weight-light">
-                              Enter the URL of the remote RO-Crate archive
-                              <span class="font-weight-light font-italic">(e.g. https://myrepo.org/wf1.zip)</span>
-                            </div>
-                            <input type="text" name="roCrateUrl" class="form-control" id="roCrateUrl"
-                              (change)="updateRoCrateUrl($event)" placeholder="https://myrepo.org/wf1.zip"
-                              aria-describedby="roCrateUrl-error" />
-                            @if (this.roCrateURL) {
-                              <span id="roCrateUrl-error" class="error invalid-feedback">{{
-                              this.roCrateURL.error }}</span>
-                            }
-                          </div>
-                          <!-- RO-Crate authorization header -->
-                          <div class="float-right">
-                            <a class="text-primary collapsed" data-toggle="collapse" href="#authForm" role="button"
-                              aria-expanded="false" aria-controls="Advanced Setting">
-                              Advanced Settings
-                            </a>
-                          </div>
-                          <div id="authForm" class="collapse form-group mt-4">
-                            <label for="workflow-auth" class="m-0">Authorization Header</label>
-                            <div class="text-muted font-weight-light">
-                              Enter the optional authorization header if required to
-                              download the RO-Crate
-                            </div>
-                            <input id="workflow-auth" type="text" name="wf-auth" [(ngModel)]="authorizationHeader"
+                  <!-- (1a) Select workflow RO-Crate file -->
+                  <div class="p-4">
+                    @if (source === 'remoteRoCrate') {
+                    <div>
+                      <div class="form-group">
+                        <label for="roCrateUrl" class="m-0">
+                          Remote RO-Crate Archive (<i
+                            class="fas fa-star-of-life fa-xs text-muted"
+                          ></i
+                          >)
+                        </label>
+                        <div class="text-muted font-weight-light">
+                          Enter the URL of the remote RO-Crate archive
+                          <span class="font-weight-light font-italic"
+                            >(e.g. https://myrepo.org/wf1.zip)</span
+                          >
+                        </div>
+                        <input
+                          type="text"
+                          name="roCrateUrl"
+                          class="form-control"
+                          id="roCrateUrl"
+                          (change)="updateRoCrateUrl($event)"
+                          placeholder="https://myrepo.org/wf1.zip"
+                          aria-describedby="roCrateUrl-error"
+                        />
+                        @if (this.roCrateURL) {
+                        <span
+                          id="roCrateUrl-error"
+                          class="error invalid-feedback"
+                          >{{ this.roCrateURL.error }}</span
+                        >
+                        }
+                      </div>
+                      <!-- RO-Crate authorization header -->
+                      <div class="float-right">
+                        <a
+                          class="text-eosc-green collapsed"
+                          data-toggle="collapse"
+                          href="#authForm"
+                          role="button"
+                          aria-expanded="false"
+                          aria-controls="Advanced Setting"
+                        >
+                          Advanced Settings
+                        </a>
+                      </div>
+                      <div id="authForm" class="collapse form-group mt-4">
+                        <label for="workflow-auth" class="m-0"
+                          >Authorization Header</label
+                        >
+                        <div class="text-muted font-weight-light">
+                          Enter the optional authorization header if required to
+                          download the RO-Crate
+                        </div>
+                        <input
+                          id="workflow-auth"
+                          type="text"
+                          name="wf-auth"
+                          [(ngModel)]="authorizationHeader"
                           [ngClass]="
                             !errors['authorization']
                               ? 'form-control'
                               : 'form-control is-invalid'
-                          " placeholder="Bearer xxx__ZRBhqf9eeRasjqMw90pgEeMpTZ7__"
-                              aria-describedby="workflow-auth-error" aria-invalid="true" />
-                            <span id="workflow-auth-error" class="error invalid-feedback">{{ errors['authorization']
-                            }}</span>
-                          </div>
-                        </div>
-                      }
+                          "
+                          placeholder="Bearer xxx__ZRBhqf9eeRasjqMw90pgEeMpTZ7__"
+                          aria-describedby="workflow-auth-error"
+                          aria-invalid="true"
+                        />
+                        <span
+                          id="workflow-auth-error"
+                          class="error invalid-feedback"
+                          >{{ errors['authorization'] }}</span
+                        >
+                      </div>
+                    </div>
+                    }
 
-                      <!-- (1b) Select workflow RO-Crate file -->
-                      @if (source === 'localRoCrate') {
-                        <div class="form-group">
-                          <label for="roCrateInputFile">Local RO-Crate Archive</label>
-                          <div class="input-group">
-                            <div class="custom-file">
-                              <input type="file" class="custom-file-input" id="roCrateInputFile" name="roCrateInputFile"
-                                accept="zip,application/octet-stream,application/zip,application/x-zip,application/x-zip-compressed"
-                                (change)="setRoCrateFile()" />
-                              <label class="custom-file-label" for="roCrateInputFile">
-                                {{
-                                roCrateFile && roCrateFile['files']
+                    <!-- (1b) Select workflow RO-Crate file -->
+                    @if (source === 'localRoCrate') {
+                    <div class="form-group">
+                      <label for="roCrateInputFile"
+                        >Local RO-Crate Archive</label
+                      >
+                      <div class="input-group">
+                        <div class="custom-file">
+                          <input
+                            type="file"
+                            class="custom-file-input"
+                            id="roCrateInputFile"
+                            name="roCrateInputFile"
+                            accept="zip,application/octet-stream,application/zip,application/x-zip,application/x-zip-compressed"
+                            (change)="setRoCrateFile()"
+                          />
+                          <label
+                            class="custom-file-label"
+                            for="roCrateInputFile"
+                          >
+                            {{
+                              roCrateFile && roCrateFile['files']
                                 ? roCrateFile['files']['0'].name
                                 : 'Choose a file'
-                                }}
-                              </label>
-                            </div>
-                          </div>
-                        </div>
-                      }
-
-                      <!-- (1c) Select workflow from registry -->
-                      @if (source === 'registry') {
-                        <div>
-                          <div class="form-group">
-                            <label for="registrySelector">
-                              Registry
-                              <span class="ml-1">(<i class="fas fa-star-of-life fa-xs text-muted"></i>)</span>
-                            </label>
-                            <select id="registrySelector" class="form-control selectpicker show-tick"
-                              data-live-search="true" data-header="Choose a registry" style="width: 100%"
-                              (change)="selectRegistry($event.target.value)">
-                            </select>
-                          </div>
-                          <div class="form-group">
-                            <label for="registryWorkflowSelector">
-                              Workflow
-                              <span class="ml-1">(<i class="fas fa-star-of-life fa-xs text-muted"></i>)</span>
-                            </label>
-                            <select id="registryWorkflowSelector" class="form-control selectpicker show-tick"
-                              (change)="selectRegistryWorkflow($event.target.value)" style="margin: 0 auto;"
-                              data-live-search="true" data-header="Choose a workflow">
-                            </select>
-                          </div>
-                        </div>
-                      }
-
-                      <!-- (1d) Select workflow from github repository -->
-                    </div>
-                  </div>
-
-                  <!-- PART 2: Workflow details -->
-                  <div id="workflow-part" class="content px-5" role="tabpanel" aria-labelledby="workflow-part-trigger">
-                    <!-- workflow UUID -->
-                    @if (source !== 'registry') {
-                      <div class="form-group mt-4">
-                        @if (!isEditingUUID) {
-                          <div>
-                            <label for="workflow-uuid" class="m-0">UUID</label>
-                            <div class="text-muted font-weight-light small">
-                              The following identifier will be assigned to the workflow
-                              <div class="float-right">
-                                @if (canEditUUID()) {
-                                  <a class="btn btn-sm m-2" (click)="enableEditingUUID()"
-                                    title="Click to change the identifier">
-                                    <i class="far fa-edit"></i> edit
-                                  </a>
-                                }
-                              </div>
-                            </div>
-                            <div class='mr-4 text-muted'>
-                              <div class='badge badge-primary mr-1 d-inline'>LifeMonitor ID</div>
-                              <div class="d-inline mt-3" style="font-size: large; font-weight: 100;">
-                                {{ workflowUUID }}
-                              </div>
-                            </div>
-                          </div>
-                        }
-                        @if (isEditingUUID) {
-                          <div>
-                            <label for="workflow-uuid" class="m-0">UUID (<i class="fas fa-star-of-life fa-xs text-muted"></i>)
+                            }}
                           </label>
-                          <div class="text-muted font-weight-light">
-                            Enter a UUID for the workflow
+                        </div>
+                      </div>
+                    </div>
+                    }
+
+                    <!-- </div> -->
+
+                    <!-- (1c) Select workflow from registry -->
+                    @if (source === 'registry') {
+
+                    <div class="registry-selector-container">
+                      <!-- Level 1: Registry Selection -->
+                      <div class="registry-level">
+                        <label class="registry-label">
+                          <i class="fas fa-database mr-2"></i>Registry
+                          <span class="ml-1 required-indicator"
+                            ><i class="fas fa-star-of-life fa-xs"></i
+                          ></span>
+                        </label>
+                        <div ngbDropdown class="registry-dropdown">
+                          <button
+                            type="button"
+                            class="btn btn-outline-primary w-100 d-flex justify-content-between align-items-center"
+                            ngbDropdownToggle
+                          >
+                            {{
+                              selectedRegistry
+                                ? selectedRegistry.name
+                                : 'Choose a Workflow Registry'
+                            }}
+                          </button>
+                          <div ngbDropdownMenu class="w-100 registry-menu">
+                            @if (registries && registries.length > 0) { @for
+                            (registry of registries; track registry.uuid) {
+                            <button
+                              ngbDropdownItem
+                              (click)="selectRegistry(registry.uuid)"
+                              class="registry-item"
+                            >
+                              <i class="fas fa-server mr-2"></i>
+                              {{ registry.name }}
+                            </button>
+                            } } @else {
+                            <button
+                              ngbDropdownItem
+                              disabled
+                              class="registry-item"
+                            >
+                              <i class="fas fa-exclamation-circle mr-2"></i>
+                              No registries available
+                            </button>
+                            }
                           </div>
-                      <input type="text" name="wf-uuid" [ngClass]="
+                        </div>
+                      </div>
+
+                      <!-- Connection indicator -->
+                      @if (selectedRegistry) {
+                      <div class="registry-connection">
+                        <div class="connection-line"></div>
+                        <div class="connection-dot"></div>
+                      </div>
+
+                      <!-- Level 2: Workflow Selection with Search -->
+                      <div class="workflow-level">
+                        <label class="registry-label">
+                          <i class="fas fa-project-diagram mr-2"></i>Workflow
+                          <span class="ml-1 required-indicator"
+                            ><i class="fas fa-star-of-life fa-xs"></i
+                          ></span>
+                        </label>
+                        <div ngbDropdown class="workflow-dropdown">
+                          <button
+                            type="button"
+                            class="btn btn-outline-primary w-100 d-flex justify-content-between align-items-center"
+                            ngbDropdownToggle
+                          >
+                            <span class="workflow-name">{{
+                              selectedRegistryWorkflow
+                                ? selectedRegistryWorkflow.name
+                                : 'Choose a Workflow'
+                            }}</span>
+                          </button>
+                          <div ngbDropdownMenu class="w-100 workflow-menu">
+                            <!-- Search Box -->
+                            <div class="dropdown-search-box">
+                              <div class="input-group">
+                                <div class="input-group-prepend">
+                                  <span class="input-group-text">
+                                    <i class="fas fa-search"></i>
+                                  </span>
+                                </div>
+                                <input
+                                  type="text"
+                                  class="form-control"
+                                  placeholder="Search workflows..."
+                                  [(ngModel)]="workflowSearchText"
+                                  (ngModelChange)="filterWorkflows($event)"
+                                  (click)="$event.stopPropagation()"
+                                />
+                              </div>
+                            </div>
+
+                            <!-- Workflow List -->
+                            <div class="workflow-list">
+                              @if (filteredWorkflows && filteredWorkflows.length
+                              > 0) { @for (workflow of filteredWorkflows; track
+                              workflow.identifier) {
+                              <button
+                                ngbDropdownItem
+                                (click)="
+                                  selectRegistryWorkflow(workflow.identifier)
+                                "
+                                class="workflow-item"
+                                [class.selected]="
+                                  selectedRegistryWorkflow?.identifier ===
+                                  workflow.identifier
+                                "
+                              >
+                                <i class="fas fa-file-code mr-2"></i>
+                                {{ workflow.name }}
+                              </button>
+                              } } @else if (workflowSearchText &&
+                              filteredWorkflows?.length === 0) {
+                              <div class="no-results">
+                                <i class="fas fa-search mr-2"></i>
+                                No workflows found
+                              </div>
+                              } @else {
+                              <button
+                                ngbDropdownItem
+                                disabled
+                                class="workflow-item"
+                              >
+                                <i class="fas fa-spinner fa-spin mr-2"></i>
+                                Loading workflows...
+                              </button>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      }
+                    </div>
+                    }
+
+                    <!-- (1d) Select workflow from github repository -->
+                  </div>
+                </div>
+
+                <!-- PART 2: Workflow details -->
+                <div
+                  id="workflow-part"
+                  class="content px-5"
+                  role="tabpanel"
+                  aria-labelledby="workflow-part-trigger"
+                >
+                  <!-- workflow UUID -->
+                  @if (source !== 'registry') {
+                  <div class="form-group mt-4">
+                    @if (!isEditingUUID) {
+                    <div>
+                      <label class="m-0">UUID</label>
+                      <div class="text-muted font-weight-light small">
+                        The following identifier will be assigned to the
+                        workflow
+                        <div class="float-right">
+                          @if (canEditUUID()) {
+                          <a
+                            class="btn btn-sm m-2"
+                            (click)="enableEditingUUID()"
+                            title="Click to change the identifier"
+                          >
+                            <i class="far fa-edit"></i> edit
+                          </a>
+                          }
+                        </div>
+                      </div>
+                      <div class="mr-4 text-muted">
+                        <div class="badge badge-primary mr-1 d-inline">
+                          LifeMonitor ID
+                        </div>
+                        <div
+                          class="d-inline mt-3"
+                          style="font-size: large; font-weight: 100"
+                        >
+                          {{ workflowUUID }}
+                        </div>
+                      </div>
+                    </div>
+                    } @if (isEditingUUID) {
+                    <div>
+                      <label class="m-0"
+                        >UUID (<i
+                          class="fas fa-star-of-life fa-xs text-muted"
+                        ></i
+                        >)
+                      </label>
+                      <div class="text-muted font-weight-light">
+                        Enter a UUID for the workflow
+                      </div>
+                      <input
+                        type="text"
+                        name="wf-uuid"
+                        [ngClass]="
                           !errors['uuid']
                             ? 'form-control'
                             : 'form-control is-invalid'
-                        " id="workflow-uuid" [(ngModel)]="workflowUUID" placeholder="Enter workflow UUID"
-                            aria-describedby="workflow-uuid-error" aria-invalid="true" />
-                          <span id="workflow-uuid-error" class="error invalid-feedback">{{ errors['uuid'] }}</span>
-                        </div>
-                      }
+                        "
+                        id="workflow-uuid"
+                        [(ngModel)]="workflowUUID"
+                        placeholder="Enter workflow UUID"
+                        aria-describedby="workflow-uuid-error"
+                        aria-invalid="true"
+                      />
+                      <span
+                        id="workflow-uuid-error"
+                        class="error invalid-feedback"
+                        >{{ errors['uuid'] }}</span
+                      >
                     </div>
-                  }
-
-                  @if (source === 'registry' && selectedRegistry) {
-                    <div class="form-group mt-4">
-                      <label for="workflow-registry-selected" class="m-0">Registry: </label>
-                      <span class='larger'> {{ patchRegistryName(selectedRegistry.name) }} </span>
-                      <span class='ml-1 text-muted small'>
-                        <a [href]='selectedRegistry.uri'>{{ selectedRegistry.uri }}</a>
-                      </span>
-                      <div class='mr-4 text-muted'>
-                        <span class='badge badge-primary mr-1'>LifeMonitor ID</span>
-                        <span class='small'>{{ selectedRegistry.uuid }}</span>
-                      </div>
+                    }
+                  </div>
+                  } @if (source === 'registry' && selectedRegistry) {
+                  <div class="form-group mt-4">
+                    <label for="workflow-registry-selected" class="m-0"
+                      >Registry:
+                    </label>
+                    <span class="larger">
+                      {{ patchRegistryName(selectedRegistry.name) }}
+                    </span>
+                    <span class="ml-1 text-muted small">
+                      <a [href]="selectedRegistry.uri">{{
+                        selectedRegistry.uri
+                      }}</a>
+                    </span>
+                    <div class="mr-4 text-muted">
+                      <span class="badge badge-primary mr-1"
+                        >LifeMonitor ID</span
+                      >
+                      <span class="small">{{ selectedRegistry.uuid }}</span>
                     </div>
-                  }
-
-                  @if (source === 'registry' && selectedRegistryWorkflow) {
-                    <div class="form-group mt-4">
-                      <label for="workflow-registry-selected" class="m-0">Workflow: </label>
-                      <span class='larger'> {{ selectedRegistryWorkflow.name }} </span>
-                      <div class='mr-4 text-muted'>
-                        <span class='badge badge-primary mr-1'>{{selectedRegistry.type}} ID</span>
-                        <span class='small'><a [href]='selectedRegistry.uri'>{{ selectedRegistryWorkflow.links['origin']
-                        }}</a></span>
-                      </div>
+                  </div>
+                  } @if (source === 'registry' && selectedRegistryWorkflow) {
+                  <div class="form-group mt-4">
+                    <label for="workflow-registry-selected" class="m-0"
+                      >Workflow:
+                    </label>
+                    <span class="larger">
+                      {{ selectedRegistryWorkflow.name }}
+                    </span>
+                    <div class="mr-4 text-muted">
+                      <span class="badge badge-primary mr-1"
+                        >{{ selectedRegistry.type }} ID</span
+                      >
+                      <span class="small"
+                        ><a [href]="selectedRegistry.uri">{{
+                          selectedRegistryWorkflow.links['origin']
+                        }}</a></span
+                      >
                     </div>
+                  </div>
                   }
 
                   <!-- workflow version -->
                   @if (source !== 'registry') {
-                    <div class="form-group mt-4">
-                      <label for="workflow-version" class="m-0">Version (<i
-                      class="fas fa-star-of-life fa-xs text-muted"></i>)</label>
-                      <div class="text-muted font-weight-light">
-                        Enter a version for the workflow (e.g.,
-                        <span class="font-italic">1.0</span>)
-                      </div>
-                    <input type="text" name="wf-version" [ngClass]="
+                  <div class="form-group mt-4">
+                    <label for="workflow-version" class="m-0"
+                      >Version (<i
+                        class="fas fa-star-of-life fa-xs text-muted"
+                      ></i
+                      >)</label
+                    >
+                    <div class="text-muted font-weight-light">
+                      Enter a version for the workflow (e.g.,
+                      <span class="font-italic">1.0</span>)
+                    </div>
+                    <input
+                      type="text"
+                      name="wf-version"
+                      [ngClass]="
                         !errors['version']
                           ? 'form-control'
                           : 'form-control is-invalid'
-                      " id="workflow-version" [(ngModel)]="workflowVersion" placeholder="Enter the workflow version"
-                        aria-describedby="workflow-version-error" aria-invalid="true" />
-                      <div id="workflow-version-error" class="error invalid-feedback">
-                        {{ errors['version'] }}
-                      </div>
+                      "
+                      id="workflow-version"
+                      [(ngModel)]="workflowVersion"
+                      placeholder="Enter the workflow version"
+                      aria-describedby="workflow-version-error"
+                      aria-invalid="true"
+                    />
+                    <div
+                      id="workflow-version-error"
+                      class="error invalid-feedback"
+                    >
+                      {{ errors['version'] }}
                     </div>
+                  </div>
                   }
                   <!-- workflow name -->
                   <div class="form-group mt-4">
@@ -300,13 +573,25 @@ SOFTWARE.
                       Enter a name for the workflow or leave it blank to reuse
                       the name specified in the RO-Crate
                     </div>
-                    <input type="text" name="wf-name" [ngClass]="
+                    <input
+                      type="text"
+                      name="wf-name"
+                      [ngClass]="
                         !errors['name']
                           ? 'form-control'
                           : 'form-control is-invalid'
-                      " id="workflow-name" [(ngModel)]="workflowName" [(value)]="workflowName"
-                      placeholder="Enter workflow name" aria-describedby="workflow-name-error" aria-invalid="true" />
-                    <span id="workflow-name-error" class="error invalid-feedback">{{ errors['name'] }}</span>
+                      "
+                      id="workflow-name"
+                      [(ngModel)]="workflowName"
+                      placeholder="Enter workflow name"
+                      aria-describedby="workflow-name-error"
+                      aria-invalid="true"
+                    />
+                    <span
+                      id="workflow-name-error"
+                      class="error invalid-feedback"
+                      >{{ errors['name'] }}</span
+                    >
                   </div>
                 </div>
               </div>
@@ -317,37 +602,55 @@ SOFTWARE.
           </div>
           <!-- /.card-body -->
           @if (registrationError) {
-            <div class="card-footer"
-              style="background: #ffe6e6; color: red; text-align: center">
-              <div class="text-bold">
-                <i class="fas fa-exclamation-circle mr-1"></i>
-                {{ registrationError.title }} (code: {{ registrationError.code }})
-              </div>
-              <div>{{ registrationError.message }}</div>
+          <div
+            class="card-footer"
+            style="background: #ffe6e6; color: red; text-align: center"
+          >
+            <div class="text-bold">
+              <i class="fas fa-exclamation-circle mr-1"></i>
+              {{ registrationError.title }} (code: {{ registrationError.code }})
             </div>
+            <div>{{ registrationError.message }}</div>
+          </div>
           }
         </div>
       </div>
       <div class="modal-footer">
         <div class="col-md-12 text-center p-2">
-          <button type="button" class="btn btn-secondary btn-lg" data-dismiss="modal" style="width: 120px"
-          [innerHTML]="cancelText"></button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-lg"
+            data-dismiss="modal"
+            style="width: 120px"
+            [innerHTML]="cancelText"
+          ></button>
           @if (currentStepIndex > 0) {
-            <button class="btn btn-lg btn-warning m-1" (click)="previous()"
-              style="width: 120px">
-              Previous
-            </button>
-          }
-          @if (currentStepIndex != 1) {
-            <button class="btn btn-lg btn-primary m-1" (click)="next()" style="width: 120px"
-              [attr.disabled]="!validateWorkflowSource() ? '' : null">
-              Next
-            </button>
-          }
-          @if (currentStepIndex == 1) {
-            <button id="registerWorkflow" type="button" class="btn btn-primary btn-lg"
-              style="width: 120px" (click)="confirm()" [innerHTML]="confirmText"
-            [attr.disabled]="!validateWorkflowDetails() ? '' : null"></button>
+          <button
+            class="btn btn-lg btn-warning m-1"
+            (click)="previous()"
+            style="width: 120px"
+          >
+            Previous
+          </button>
+          } @if (currentStepIndex != 1) {
+          <button
+            class="btn btn-lg btn-primary m-1"
+            (click)="next()"
+            style="width: 120px"
+            [attr.disabled]="!validateWorkflowSource() ? '' : null"
+          >
+            Next
+          </button>
+          } @if (currentStepIndex == 1) {
+          <button
+            id="registerWorkflow"
+            type="button"
+            class="btn btn-primary btn-lg"
+            style="width: 120px"
+            (click)="confirm()"
+            [innerHTML]="confirmText"
+            [attr.disabled]="!validateWorkflowDetails() ? '' : null"
+          ></button>
           }
         </div>
       </div>

@@ -1,15 +1,25 @@
 .active .bs-stepper-circle {
-  background-color: var(--primary);
+  background-color: var(--eosc-green);
+}
+
+/* Utility class for EOSC green text */
+.text-eosc-green {
+  color: var(--eosc-green) !important;
+
+  &:hover {
+    color: var(--eosc-green-dark) !important;
+  }
 }
 
 [data-toggle='collapse']:after {
   display: inline-block;
   font-family: 'Font Awesome 5 Free';
+  font-weight: 900;
   font-size: inherit;
   text-rendering: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  content: '\f0d7';
+  content: '\f078';
   transform: rotate(0deg);
   transition: all linear 0.25s;
 }
@@ -20,4 +30,840 @@
 
 .step-trigger {
   pointer-events: none !important;
+}
+
+// Enhanced Stepper Styles
+.bs-stepper {
+  background-color: #fff;
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+  .bs-stepper-header {
+    padding: 1.5rem 1rem;
+    background: linear-gradient(to bottom, #f8f9fa, #fff);
+    border-bottom: 1px solid #e9ecef;
+    margin-bottom: 1.5rem;
+
+    .step {
+      position: relative;
+
+      &:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        right: -50%;
+        width: 100%;
+        height: 2px;
+        background-color: #dee2e6;
+        transform: translateY(-50%);
+        z-index: 0;
+      }
+
+      &.active::after {
+        background-color: var(--eosc-green);
+      }
+
+      .step-trigger {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0.5rem;
+        background: none;
+        border: none;
+
+        .bs-stepper-circle {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          background-color: #e9ecef;
+          color: #6c757d;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: 600;
+          font-size: 0.9rem;
+          margin-bottom: 0.5rem;
+          transition: all 0.3s ease;
+          z-index: 1;
+        }
+
+        .bs-stepper-label {
+          font-size: 0.85rem;
+          font-weight: 500;
+          color: #6c757d;
+          text-align: center;
+        }
+      }
+
+      &.active .step-trigger {
+        .bs-stepper-circle {
+          background-color: var(--eosc-green);
+          color: white;
+          box-shadow: 0 4px 12px rgba(31, 135, 135, 0.3);
+          transform: scale(1.1);
+        }
+
+        .bs-stepper-label {
+          color: var(--eosc-green-dark);
+          font-weight: 600;
+        }
+      }
+
+      &.crossed .step-trigger {
+        .bs-stepper-circle {
+          background-color: var(--eosc-green);
+          color: white;
+        }
+      }
+    }
+  }
+
+  .bs-stepper-content {
+    padding: 0 1.5rem 1.5rem;
+  }
+}
+
+::ng-deep {
+  .ngb-dropdown-menu {
+    border: none;
+    background-color: var(--white);
+    color: var(--dark);
+
+    .dropdown-item {
+      &:hover,
+      &:focus {
+        background-color: var(--primary);
+        color: var(--white);
+      }
+
+      &.active,
+      &:active {
+        background-color: var(--primary);
+        color: var(--white);
+      }
+    }
+  }
+
+  .btn-outline-primary {
+    border: none;
+    color: var(--primary);
+
+    &:hover,
+    &:focus {
+      border: none;
+      background-color: var(--eosc-green-dark); // cspell:disable-line
+      color: var(--white);
+    }
+
+    &:not(:disabled):not(.disabled).active,
+    &.selected {
+      background-color: var(--eosc-green-dark); // cspell:disable-line
+      color: var(--white);
+      border: none;
+    }
+
+    &:active,
+    &.show > .btn-outline-primary.dropdown-toggle {
+      background-color: var(--eosc-green-dark); // cspell:disable-line
+      color: var(--white);
+      border: none;
+    }
+  }
+
+  .btn-outline-primary:not(:disabled):not(.disabled):active,
+  .btn-outline-primary:not(:disabled):not(.disabled).active,
+  .show > .btn-outline-primary.dropdown-toggle {
+    color: #fff;
+    background-color: var(--eosc-green-dark); // cspell:disable-line
+    border-color: var(--white); // cspell:disable-line
+  }
+
+  .dropdown.show .btn-outline-primary {
+    background-color: var(--eosc-green-dark); // cspell:disable-line
+    color: var(--white);
+  }
+
+  .dropdown-item button:active {
+    background-color: var(--eosc-green-dark);
+    color: var(--white);
+  }
+
+  /* Radio button options styling */
+  .radio-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .radio-option-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid #dee2e6;
+    transition: all 0.2s ease;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba(31, 135, 135, 0.05);
+      border-color: var(--eosc-green);
+    }
+
+    input[type='radio'] {
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-right: 0.75rem;
+      margin-top: 0.125rem;
+      cursor: pointer;
+      accent-color: var(--eosc-green);
+      flex-shrink: 0;
+    }
+
+    label {
+      margin: 0;
+      cursor: pointer;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .radio-option-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: #212529;
+      margin-bottom: 0.25rem;
+    }
+
+    .radio-option-description {
+      font-weight: 400;
+      font-size: 0.85rem;
+      color: #6c757d;
+      line-height: 1.4;
+    }
+  }
+
+  /* Ensure modal footer buttons are consistent */
+  .modal-footer {
+    .btn,
+    .btn-lg {
+      min-width: 120px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 500;
+      font-size: 1rem !important;
+      line-height: 1.5;
+      padding: 0.5rem 1rem;
+      transition: all 0.2s ease;
+
+      &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      &:active {
+        transform: translateY(0);
+      }
+    }
+
+    .btn-secondary {
+      background-color: #6c757d;
+      border-color: #6c757d;
+
+      &:hover {
+        background-color: #5a6268;
+        border-color: #545b62;
+      }
+    }
+
+    .btn-primary {
+      background-color: var(--eosc-green);
+      border-color: var(--eosc-green);
+
+      &:hover {
+        background-color: var(--eosc-green-dark);
+        border-color: var(--eosc-green-dark);
+      }
+    }
+
+    .btn-warning {
+      background-color: #ffc107;
+      border-color: #ffc107;
+      color: #212529;
+
+      &:hover {
+        background-color: #e0a800;
+        border-color: #d39e00;
+      }
+    }
+  }
+
+  /* Improve form controls spacing */
+  .form-group {
+    margin-bottom: 1.25rem;
+  }
+
+  /* Fix stepper content visibility */
+  .bs-stepper-content {
+    .content {
+      display: none;
+
+      &.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+      }
+    }
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Registry Selector - Tree Structure */
+  .registry-selector-container {
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    border: 1px solid #dee2e6;
+  }
+
+  .registry-level,
+  .workflow-level {
+    margin-bottom: 0.5rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .registry-label {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #495057;
+    margin-bottom: 0.5rem;
+
+    i {
+      color: var(--eosc-green);
+    }
+
+    .required-indicator {
+      color: #dc3545;
+    }
+  }
+
+  .registry-connection {
+    display: flex;
+    align-items: center;
+    padding: 0.25rem 0;
+    margin-left: 1rem;
+
+    .connection-line {
+      width: 2px;
+      height: 1.5rem;
+      background-color: var(--eosc-green);
+      margin-left: 0.5rem;
+    }
+
+    .connection-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--eosc-green);
+      margin-left: -3px;
+    }
+  }
+
+  .registry-dropdown,
+  .workflow-dropdown {
+    .btn-outline-primary {
+      border: 1px solid var(--eosc-green);
+      color: var(--eosc-green);
+      background-color: white;
+      text-align: left;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      font-weight: 500;
+
+      &:hover,
+      &:focus {
+        background-color: var(--eosc-green);
+        color: white;
+        border-color: var(--eosc-green);
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        background-color: #e9ecef;
+      }
+
+      i {
+        font-size: 0.8rem;
+      }
+    }
+  }
+
+  .workflow-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: calc(100% - 40px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+    text-align: left;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    margin-right: 0.5rem;
+  }
+
+  .registry-menu,
+  .workflow-menu {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--eosc-green);
+    border-radius: 0.375rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  .registry-item,
+  .workflow-item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 0.625rem 1rem;
+    font-size: 0.9rem;
+    color: #212529;
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: rgba(31, 135, 135, 0.1);
+      color: var(--eosc-green-dark);
+    }
+
+    &:active {
+      background-color: var(--eosc-green);
+      color: white;
+    }
+
+    i {
+      color: var(--eosc-green);
+      width: 1.25rem;
+      min-width: 1.25rem;
+      text-align: center;
+      margin-right: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    &.selected {
+      background-color: rgba(31, 135, 135, 0.15);
+      color: var(--eosc-green-dark);
+      font-weight: 600;
+    }
+
+    &:disabled {
+      color: #6c757d;
+      cursor: not-allowed;
+
+      i {
+        color: #6c757d;
+      }
+    }
+  }
+
+  /* Search Box in Workflow Dropdown */
+  .dropdown-search-box {
+    padding: 0.75rem;
+    border-bottom: 1px solid #dee2e6;
+    background-color: #f8f9fa;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+
+    .input-group {
+      border-radius: 0.375rem;
+      overflow: hidden;
+    }
+
+    .input-group-text {
+      background-color: white;
+      border: 1px solid var(--eosc-green);
+      border-right: none;
+      color: var(--eosc-green);
+      padding: 0.375rem 0.75rem;
+    }
+
+    .form-control {
+      border: 1px solid var(--eosc-green);
+      border-left: none;
+      font-size: 0.9rem;
+
+      &:focus {
+        box-shadow: none;
+        border-color: var(--eosc-green);
+      }
+    }
+  }
+
+  .workflow-list {
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .no-results {
+    padding: 1rem;
+    text-align: center;
+    color: #6c757d;
+    font-size: 0.9rem;
+
+    i {
+      color: var(--eosc-green);
+    }
+  }
+
+  /* Improve dropdown buttons in registry selection */
+  .btn-outline-primary {
+    border: 1px solid var(--eosc-green);
+    color: var(--eosc-green);
+
+    &:hover,
+    &:focus {
+      background-color: var(--eosc-green);
+      color: white;
+      border-color: var(--eosc-green);
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  /* Mobile responsive improvements */
+  @media screen and (max-width: 576px) {
+    .modal-footer {
+      .btn {
+        min-width: 100px;
+        height: 42px;
+        font-size: 0.9rem;
+      }
+    }
+
+    .icheck-primary {
+      padding: 0.4rem;
+
+      input[type='radio'] {
+        width: 1.1rem;
+        height: 1.1rem;
+        margin-right: 0.5rem;
+      }
+
+      label {
+        font-size: 0.9rem;
+      }
+    }
+  }
+
+  // .btn-outline-primary {
+  //     --bs-btn-color: var(--eosc-green-dark); // cspell:disable-line
+  //     --bs-btn-border-color: var(--eosc-green-dark); // cspell:disable-line
+  //     --bs-btn-hover-color: #fff;
+  //     --bs-btn-hover-bg: var(--eosc-green-dark); // cspell:disable-line
+  //     --bs-btn-hover-border-color: var(--eosc-green-dark); // cspell:disable-line
+  //     --bs-btn-focus-shadow-rgb: 13, 110, 253;
+  //     --bs-btn-active-color: #fff;
+  //     --bs-btn-active-bg: var(--eosc-green-dark); // cspell:disable-line
+  //     --bs-btn-active-border-color: var(--eosc-green-dark); // cspell:disable-line
+  //     --bs-btn-active-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.125);
+  //     --bs-btn-disabled-color: var(--eosc-green-dark); // cspell:disable-line
+  //     --bs-btn-disabled-bg: transparent;
+  //     --bs-btn-disabled-border-color: var(--eosc-green-dark); // cspell:disable-line
+  //     --bs-gradient: none;
+  // }
+}
+
+// Enhanced Modal Header Styles
+.modal-header-custom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem 1.5rem;
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-bottom: 3px solid var(--eosc-green);
+  position: relative;
+
+  .header-icon-wrapper {
+    width: 70px;
+    height: 70px;
+    background: linear-gradient(
+      135deg,
+      var(--eosc-green) 0%,
+      var(--eosc-green-dark) 100%
+    );
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    box-shadow: 0 4px 15px rgba(31, 135, 135, 0.3);
+
+    i {
+      font-size: 2.5rem;
+      color: white;
+    }
+
+    img {
+      width: 45px;
+      height: 45px;
+      object-fit: contain;
+    }
+  }
+
+  .modal-title-custom {
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0;
+    text-align: center;
+    letter-spacing: -0.3px;
+  }
+
+  .close-btn {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: #6c757d;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.1);
+      color: #343a40;
+    }
+  }
+}
+
+// Loading overlay inside modal-body
+.modal-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.92);
+  z-index: 100;
+  border-radius: 0 0 0.3rem 0.3rem;
+
+  .spinner-wrapper {
+    text-align: center;
+    padding: 2rem;
+  }
+}
+
+// Ensure modal-content creates a stacking context
+.modal-content {
+  position: relative;
+  z-index: 1;
+}
+
+// Enhanced Modal Body
+.modal-body {
+  position: relative;
+  min-height: 200px;
+  padding: 1.5rem;
+  background-color: #fff;
+
+  .card {
+    border: none;
+    box-shadow: none;
+    background-color: transparent;
+
+    .card-body {
+      padding: 0;
+    }
+  }
+}
+
+// Form Elements Enhancement
+.form-group {
+  margin-bottom: 1.5rem;
+
+  label {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .form-control {
+    border: 1px solid #ced4da;
+    border-radius: 0.375rem;
+    padding: 0.625rem 0.75rem;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+
+    &:focus {
+      border-color: var(--eosc-green);
+      box-shadow: 0 0 0 0.2rem rgba(31, 135, 135, 0.15);
+    }
+
+    &::placeholder {
+      color: #adb5bd;
+    }
+  }
+
+  .input-group {
+    .input-group-text {
+      background-color: #f8f9fa;
+      border-color: #ced4da;
+      color: #6c757d;
+    }
+  }
+}
+
+// Radio Options Enhancement
+.radio-options {
+  .radio-option-item {
+    background-color: #fff;
+    border: 2px solid #e9ecef;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--eosc-green);
+      background-color: rgba(31, 135, 135, 0.02);
+    }
+
+    input[type='radio'] {
+      accent-color: var(--eosc-green);
+      width: 1.2rem;
+      height: 1.2rem;
+    }
+
+    .radio-option-title {
+      font-weight: 600;
+      color: #2c3e50;
+      font-size: 1rem;
+    }
+
+    .radio-option-description {
+      color: #6c757d;
+      font-size: 0.875rem;
+      line-height: 1.4;
+    }
+  }
+}
+
+// Section Headers
+.section-header {
+  font-weight: 600;
+  color: var(--eosc-green-dark);
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--eosc-green-light);
+}
+
+// Enhanced Modal Footer
+.modal-footer {
+  padding: 1.5rem;
+  background-color: #f8f9fa;
+  border-top: 1px solid #dee2e6;
+  border-radius: 0 0 0.3rem 0.3rem;
+
+  .btn {
+    min-width: 130px;
+    padding: 0.625rem 1.25rem;
+    font-weight: 500;
+    font-size: 0.95rem;
+    border-radius: 0.375rem;
+    transition: all 0.2s ease;
+
+    &.btn-primary {
+      background-color: var(--eosc-green);
+      border-color: var(--eosc-green);
+
+      &:hover {
+        background-color: var(--eosc-green-dark);
+        border-color: var(--eosc-green-dark);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(31, 135, 135, 0.25);
+      }
+    }
+
+    &.btn-secondary {
+      background-color: #6c757d;
+      border-color: #6c757d;
+
+      &:hover {
+        background-color: #5a6268;
+        border-color: #545b62;
+        transform: translateY(-1px);
+      }
+    }
+
+    &.btn-warning {
+      background-color: #ffc107;
+      border-color: #ffc107;
+      color: #212529;
+
+      &:hover {
+        background-color: #e0a800;
+        border-color: #d39e00;
+        transform: translateY(-1px);
+      }
+    }
+  }
+}
+
+// Loading overlay - strictly constrained to modal-body
+.modal-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.92);
+  z-index: 100;
+  border-radius: 0 0 0.3rem 0.3rem;
+
+  .spinner-wrapper {
+    text-align: center;
+    padding: 2rem;
+    background-color: transparent;
+  }
 }

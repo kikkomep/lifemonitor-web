@@ -20,17 +20,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 
-<div style="width: 120px">
+<div style="width: 100%; display: flex; justify-content: center; align-items: center;">
   @if (!stats) {
-    <div style="display: flex; align-items: center; width: 150px;">
-      <div class="text-center w-100">
+    <div style="display: flex; align-items: center; justify-content: center;">
+      <div class="text-center">
         <i class="fas fa-2x fa-sync-alt text-muted"></i>
       </div>
     </div>
   }
   @if (stats) {
-    <div class="text-sm text-center">
-      <p-chart type="pie" [data]="pieChartData" [options]="pieChartOptions"></p-chart>
+    <div class="text-sm text-center" style="width: 135px;">
+      <p-chart type="pie" [data]="pieChartData" [options]="pieChartOptions" style="display: block;"></p-chart>
     </div>
   }
 </div>
