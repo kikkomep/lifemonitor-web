@@ -1,8 +1,10 @@
+// Input group styling
 .input-group-prepend > .input-group-text {
   background-color: transparent;
   border: none;
 }
 
+// Utility classes
 .cut-text {
   text-overflow: ellipsis;
   overflow: hidden;
@@ -16,129 +18,454 @@
   text-align: center;
 }
 
-.laading {
+// Loading states
+.loading {
   background-color: black;
   opacity: 0.5;
 }
 
-.p-datatable .p-sortable-column.p-highlight {
-  color: var(--eosc-green-dark);
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(255, 255, 255, 0.8);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.item-visibility {
-  min-width: 100px;
-  width: 100px;
-  text-align: center;
+.loading-spinner-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background-color: rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 10000;
+
+  i {
+    animation: fa-spin 1s infinite linear;
+  }
 }
 
-:host ::ng-deep {
+.loading-active {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+// Loading progress bar - thinner style
+:host ::ng-deep .loading-progressbar {
+  height: 4px !important;
+
   .p-progressbar {
-    border-radius: 0%;
+    height: 4px !important;
+    border-radius: 2px;
+    background: rgba(31, 135, 135, 0.2);
   }
 
-  p-dropdown {
-    .p-dropdown,
-    .p-element {
-      border-radius: 2px;
-      height: 37px !important;
-    }
-    .p-dropdown-label {
-      font-size: 0.8rem !important;
-    }
-
-    .p-inputtext {
-      font-size: 0.9rem !important;
-    }
-
-    .ng-star-inserted {
-      font-size: 0.8rem !important;
-    }
+  .p-progressbar-value {
+    background: var(--eosc-green) !important;
   }
 
-  .sort-options {
-  }
-
-  .item-label {
-    font-weight: bold;
-    margin-right: 0.1rem;
-    font-size: small;
-    font-weight: lighter;
-    font-weight: 400;
-  }
-
-  .item-name {
-    font-size: 1.5rem;
-    font-weight: 200;
-    max-width: calc(100% - 150px);
-  }
-
-  .list-item-card  {
-    min-height: 120rem !important;
-  }
-
-  .list-item-container {
-    height: 15rem;
-  }
-
-  .list-item-summary {
-    font-size: larger;
-    font-weight: lighter;
-    text-align: center;
-  }
-
-  .item-centered {
-    text-align: center !important;
-    vertical-align: middle !important;
-    min-width: 8rem;
-  }
-
-  .workflow-item-details {
-    display: flex;
-    flex-direction: column;
-    padding: 0.2rem;
-  }
-
-  .item-name.large-font {
-    font-size: 1.2rem;
-  }
-
-  .item-icon {
-    margin-right: 0.1rem;
-  }
-
-  .item-detail {
-    flex-direction: row;
-    font-size: small;
-    font-weight: 200;
-  }
-  .no-workflow {
-    font-weight: 200;
-    font-size: xx-large;
-    text-align: center;
-    background-color: #e9ecef;
-    padding: 4rem;
-  }
-
-  .no-workflow-container {
-    text-align: center;
-    width: 100%;
-    background-color: #e9ecef;
-    padding: 5rem;
+  .p-progressbar-label {
+    display: none !important;
   }
 }
 
+// Card body for data view with minimum height based on viewport
+.card-body.box-profile {
+  position: relative;
+  min-height: 200px;
+
+  @media screen and (max-width: 768px) {
+    min-height: auto;
+  }
+}
+
+// Add padding to container on small screens for better readability
+@media screen and (max-width: 768px) {
+  :host ::ng-deep .container-fluid {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+
+  :host ::ng-deep .card {
+    margin-left: 0.25rem !important;
+    margin-right: 0.25rem !important;
+    border-radius: 8px !important;
+  }
+}
+
+// Data view minimum height based on page size to prevent layout shift
+// Assuming ~200px per item in list view, ~350px in grid view
+:host ::ng-deep .p-dataview {
+  // Default min-height for 10 items (initial page size)
+  --item-height-list: 200px;
+  --item-height-grid: 350px;
+  --header-height: 80px;
+  --paginator-height: 60px;
+
+  // Min height = (items * item height) + header + paginator
+  min-height: calc(
+    (var(--page-size, 10) * var(--item-height-list)) + var(--header-height) +
+      var(--paginator-height)
+  );
+
+  // Prevent horizontal overflow on all screen sizes
+  max-width: 100%;
+  overflow-x: hidden;
+
+  @media screen and (max-width: 768px) {
+    --item-height-list: 180px;
+    --item-height-grid: 300px;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  @media screen and (min-width: 1200px) {
+    --item-height-list: 220px;
+    --item-height-grid: 380px;
+  }
+}
+
+// Dashboard title
+span.dashboard-title {
+  font-size: 2.5rem !important;
+  font-weight: 300;
+  margin-bottom: 1rem;
+}
+
+// Status colors with inverted theme
 .workflow-list-item-status {
   max-width: 80px !important;
   margin: 0;
   padding: 0;
   text-align: center;
   align-items: center;
+
+  &.bg-test-passed {
+    background-color: white !important;
+    color: var(--test-passed) !important;
+  }
+
+  &.bg-test-error {
+    background-color: white !important;
+    color: var(--test-error) !important;
+  }
+
+  &.bg-test-failed {
+    background-color: white !important;
+    color: var(--test-failed) !important;
+  }
+
+  &.bg-test-aborted {
+    background-color: white !important;
+    color: var(--test-aborted) !important;
+  }
+
+  // Make status background transparent when in subscribed browse mode
+  .workflow-subscribed-browse & {
+    &.bg-test-passed,
+    &.bg-test-error,
+    &.bg-test-failed,
+    &.bg-test-aborted {
+      background-color: transparent !important;
+    }
+  }
 }
 
+// DataTable
+.p-datatable .p-sortable-column.p-highlight {
+  color: var(--eosc-green-dark);
+}
+
+// Item visibility
+.item-visibility {
+  min-width: 100px;
+  width: 100px;
+  text-align: center;
+}
+
+// Workflow list item
+.workflow-list-item-header {
+  text-align: center;
+  align-items: center;
+  padding: 2rem 0 0;
+  border: none !important;
+  margin: 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  @media screen and (max-width: 768px) {
+    padding: 1rem 0 0;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin-left: -0.5rem;
+    margin-right: -0.5rem;
+    box-sizing: border-box;
+
+    .item-name,
+    .workflow-name {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      display: block !important;
+      box-sizing: border-box;
+      padding: 0 0.5rem;
+    }
+  }
+}
+
+.workflow-list-item {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  width: calc(100% - 80px);
+  min-height: 14rem;
+
+  .workflow-list-item-status {
+    width: 80px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    margin: auto;
+  }
+
+  .workflow-list-item-type-container {
+    width: 120px !important;
+    min-width: 120px !important;
+    text-align: center;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .workflow-list-item-type {
+    text-align: center;
+
+    img {
+      width: 3rem;
+    }
+
+    i {
+      padding: 2rem;
+    }
+  }
+
+  .workflow-list-item-visibility {
+    width: 100px !important;
+    min-width: 100px !important;
+    text-align: center;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+
+    img {
+      width: 100px !important;
+      height: auto !important;
+    }
+
+    i {
+      font-size: 1.75rem !important;
+    }
+  }
+
+  .workflow-list-item-version-selector {
+    text-align: center;
+  }
+
+  .workflow-list-item-service-type {
+    text-align: center;
+
+    img {
+      width: 100px !important;
+      height: auto !important;
+    }
+
+    i {
+      padding: 2rem;
+    }
+  }
+
+  .workflow-name {
+    a {
+      color: var(--eosc-green-dark) !important;
+    }
+
+    input {
+      text-align: left;
+    }
+  }
+
+  .workflow-list-item-suites-chart {
+    text-align: center;
+  }
+
+  .workflow-list-item-builds-chart-container {
+    text-align: center;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    margin: auto;
+    width: 400px;
+  }
+
+  .workflow-list-item-builds-chart {
+    text-align: center;
+    width: 100%;
+    margin: auto;
+  }
+
+  .workflow-list-detail {
+    flex: 1 1 0;
+  }
+}
+
+// Timestamp badges for workflow list - Modern design
+.workflow-timestamps {
+  display: flex !important;
+  gap: 0.5rem !important;
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  min-height: 20px;
+
+  .timestamp-badge {
+    font-size: 0.75rem !important;
+    font-weight: 500 !important;
+    color: #495057 !important;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important;
+    padding: 0.25rem 0.6rem !important;
+    border-radius: 20px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.35rem !important;
+    cursor: help !important;
+    border: 1px solid rgba(31, 135, 135, 0.2) !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05) !important;
+    transition: all 0.2s ease !important;
+
+    i {
+      font-size: 0.7rem !important;
+      color: var(--eosc-green) !important;
+    }
+
+    &:hover {
+      background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%) !important;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08) !important;
+      transform: translateY(-1px) !important;
+      border-color: rgba(31, 135, 135, 0.4) !important;
+    }
+
+    &:active {
+      transform: translateY(0) !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
+    }
+  }
+}
+
+// Minimal breadcrumb styling - top (aligned with data table content)
+.dashboard-breadcrumb {
+  display: flex;
+  align-items: center;
+  font-size: 0.8rem;
+  padding: 0.75rem 24px 0.25rem 20px;
+  margin: 0.35rem 0 0 0;
+  background: transparent;
+  line-height: 1;
+
+  .breadcrumb-item {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    line-height: 1;
+
+    a {
+      color: var(--eosc-green);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      line-height: 1;
+
+      &:hover {
+        text-decoration: underline;
+      }
+
+      i {
+        font-size: 0.75rem;
+        margin-right: 0.25rem;
+      }
+    }
+
+    &.active {
+      color: #6c757d;
+      line-height: 1;
+
+      i {
+        font-size: 0.75rem;
+        margin-right: 0.25rem;
+      }
+    }
+
+    + .breadcrumb-item {
+      padding-left: 0.4rem;
+
+      &::before {
+        content: '>';
+        padding-right: 0.4rem;
+        color: #adb5bd;
+        font-size: 0.7rem;
+      }
+    }
+  }
+}
+
+// Minimal breadcrumb styling - bottom (aligned with data table content)
+.content-footer {
+  margin-top: 1rem;
+
+  .breadcrumb {
+    padding: 0.75rem 42px;
+    margin: 0;
+    background: transparent;
+    font-size: 0.8rem;
+    line-height: 1;
+    list-style: none;
+    display: flex;
+    align-items: center;
+
+    .breadcrumb-item {
+      display: flex;
+      align-items: center;
+
+      i {
+        font-size: 0.75rem;
+        margin-right: 0.25rem;
+      }
+
+      span {
+        margin-left: 0.25rem;
+      }
+    }
+  }
+}
+
+// Remove padding from content-header
+.content-header {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+// Workflow list item actions
 .workflow-list-item-actions-header {
   min-width: 80px;
-  // max-width: 80px !important;
-  // display: flex;
   align-items: center;
 
   .workflow-list-item-add-action {
@@ -160,25 +487,897 @@
 
 .workflow-list-item-description {
   flex-grow: 1;
+  padding-right: 2rem;
 }
 
+// Workflow grid item - OTTIMIZZATO
+.workflow-grid-item {
+  margin: 0.75rem;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: auto;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .workflow-grid-item-top {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.75rem;
+
+    .workflow-grid-item-edit-action {
+      cursor: pointer;
+      color: #6c757d;
+      font-size: 1.1rem;
+
+      &:hover {
+        color: #495057;
+      }
+    }
+  }
+
+  .workflow-grid-item-bottom {
+    display: flex;
+    justify-content: center;
+    padding: 1rem;
+    margin-top: auto;
+
+    button {
+      margin: 0;
+    }
+  }
+
+  .workflow-grid-item-description {
+    padding: 0 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .workflow-grid-item-engine {
+    .workflow-grid-item-engine-type {
+      img {
+        width: 80px !important;
+        height: auto !important;
+      }
+    }
+  }
+
+  .workflow-grid-item-section {
+    margin-top: 1rem;
+    padding: 0 1rem;
+
+    &.info-grid-section {
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  .workflow-grid-item-section-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.5rem;
+  }
+
+  .workflow-grid-item-type {
+    img {
+      width: 50px !important;
+      height: auto !important;
+    }
+  }
+
+  .workflow-grid-item-status {
+    margin: 1rem 0;
+
+    &.bg-test-passed {
+      background-color: white !important;
+      color: var(--test-passed) !important;
+    }
+
+    &.bg-test-error {
+      background-color: white !important;
+      color: var(--test-error) !important;
+    }
+
+    &.bg-test-failed {
+      background-color: white !important;
+      color: var(--test-failed) !important;
+    }
+
+    &.bg-test-aborted {
+      background-color: white !important;
+      color: var(--test-aborted) !important;
+    }
+  }
+
+  // Make status background transparent when in subscribed browse mode
+  &.workflow-subscribed-browse .workflow-grid-item-status {
+    &.bg-test-passed,
+    &.bg-test-error,
+    &.bg-test-failed,
+    &.bg-test-aborted {
+      background-color: transparent !important;
+    }
+  }
+
+  .workflow-grid-item-instances {
+    width: 100%;
+    text-align: center;
+    font-weight: 500;
+    font-size: 1.1rem;
+    padding: 0.5rem;
+  }
+
+  .workflow-grid-item-suites-chart {
+    width: 100%;
+    max-width: 150px;
+    margin: 0 auto;
+
+    stats-pie-chart {
+      display: flex;
+      justify-content: center;
+    }
+  }
+
+  .workflow-grid-item-builds {
+    width: 100%;
+    text-align: center;
+    font-weight: 500;
+    font-size: 1.1rem;
+    padding: 0.5rem;
+  }
+
+  // Center workflow name in grid view
+  .workflow-grid-item-description {
+    text-align: center !important;
+
+    .item-name {
+      text-align: center !important;
+      margin: 0 auto !important;
+      max-width: 100% !important;
+      width: 100% !important;
+
+      a {
+        display: inline-block;
+        text-align: center;
+      }
+    }
+  }
+
+  .workflow-grid-item-builds-chart {
+    width: 100%;
+    max-width: 280px;
+    margin: 0 auto;
+
+    stats-bar-chart {
+      display: flex;
+      justify-content: center;
+    }
+  }
+
+  img {
+    width: 80px !important;
+  }
+
+  .workflow-grid-item-content {
+    text-align: center;
+    flex: 1;
+  }
+
+  // Info row layout - 3 columns for visibility, version, type
+  .workflow-grid-info-row {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    padding: 0.5rem 0;
+
+    .workflow-grid-info-cell {
+      flex: 1;
+      text-align: center;
+      padding: 0 0.5rem;
+
+      &:not(:last-child) {
+        border-right: 1px solid #e9ecef;
+      }
+
+      .workflow-grid-item-section-label {
+        font-size: 0.75rem;
+        margin-bottom: 0.25rem;
+      }
+
+      .workflow-grid-item-visibility,
+      .workflow-grid-item-version-selector,
+      .workflow-grid-item-type {
+        padding: 0.25rem 0;
+
+        i {
+          font-size: 1.75rem !important;
+        }
+      }
+    }
+  }
+
+  // Chart sections - stacked layout
+  .workflow-grid-item-section.chart-section {
+    margin-top: 1.5rem;
+
+    &:nth-of-type(2) {
+      margin-top: 2rem;
+    }
+
+    .workflow-grid-item-suites-chart {
+      max-width: 170px; // Aumentato da 150px
+      margin: 0 auto;
+      min-height: 120px; // Ensure minimum height for chart visibility
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .workflow-grid-item-builds-chart {
+      max-width: 280px;
+      margin: 0 auto;
+      min-height: 120px; // Ensure minimum height for chart visibility
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+}
+
+// Workflow list headers - restored original sizing
+.workflow-list-header {
+  display: flex;
+  align-items: center;
+  padding: 0 !important;
+  height: 2rem !important;
+  min-height: 2rem !important;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.workflow-list-status-header {
+  width: 80px;
+  font-size: 0.875rem;
+}
+
+.workflow-list-actions-header {
+  width: 70px;
+  justify-content: center;
+  display: inline-flex !important;
+  text-align: center;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 auto;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+// Other list headers with consistent sizing
+.workflow-list-type-header,
+.workflow-list-visibility-header,
+.workflow-list-suites-chart-header,
+.workflow-list-builds-chart-header,
+.workflow-list-description-header {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+// No workflow states - prominent styling like dashboard header
+.no-workflow {
+  font-weight: 300;
+  font-size: 1.75rem !important;
+  text-align: center;
+  background-color: #e9ecef;
+  padding: 3rem 2rem;
+  color: #495057;
+
+  i {
+    font-size: 1.5rem;
+    margin-right: 0.75rem;
+  }
+
+  span {
+    font-size: 1.75rem !important;
+  }
+}
+
+.no-workflow-container {
+  text-align: center;
+  width: 100%;
+  background-color: #e9ecef;
+  padding: 3rem;
+  font-size: 1.75rem !important;
+
+  // Match dataview height when empty to prevent layout shift
+  // Same calculation as p-dataview: (items * item height) + header + paginator
+  --item-height-list: 200px;
+  --item-height-grid: 350px;
+  --header-height: 80px;
+  --paginator-height: 60px;
+  --page-size: 10;
+
+  min-height: calc(
+    (var(--page-size) * var(--item-height-list)) + var(--header-height) +
+      var(--paginator-height)
+  );
+
+  // Align content to top with margin
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 4rem;
+
+  @media screen and (max-width: 768px) {
+    --item-height-list: 180px;
+    --item-height-grid: 300px;
+    min-height: calc(
+      (var(--page-size) * var(--item-height-list)) + var(--header-height) +
+        var(--paginator-height)
+    );
+  }
+
+  @media screen and (min-width: 1200px) {
+    --item-height-list: 220px;
+    --item-height-grid: 380px;
+    min-height: calc(
+      (var(--page-size) * var(--item-height-list)) + var(--header-height) +
+        var(--paginator-height)
+    );
+  }
+}
+
+// Pagination bar - always at bottom of page, above footer
+.pagination-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: auto;
+  padding: 10px 24px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  font-size: 13px;
+  color: #666;
+
+  .pagination-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .pagination-info {
+    text-align: center;
+    line-height: 1.4;
+
+    .page-indicator {
+      color: #999;
+      margin-left: 4px;
+    }
+  }
+
+  .page-size-selector-bottom {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .page-size-label,
+    .page-size-suffix {
+      color: #666;
+      font-size: 13px;
+    }
+  }
+
+  .filtered-indicator {
+    color: #dc3545;
+    font-weight: 500;
+    margin-left: 6px;
+  }
+
+  @media (max-width: 768px) {
+    padding: 8px 16px;
+    font-size: 12px;
+
+    .page-size-selector-bottom {
+      .page-size-label,
+      .page-size-suffix {
+        font-size: 12px;
+      }
+    }
+  }
+}
+
+// Main content area to push footer to bottom
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 200px); // Account for header and footer
+}
+
+// Debug info panel - only shown in development mode
+.debug-info-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  background: #f8f9fa;
+  border-top: 1px dashed #dee2e6;
+  font-size: 12px;
+  color: #6c757d;
+
+  .debug-row {
+    line-height: 1.3;
+  }
+
+  .debug-label {
+    font-weight: 600;
+    color: #495057;
+    margin-right: 4px;
+  }
+
+  .debug-value {
+    color: #28a745;
+  }
+
+  .debug-total,
+  .debug-detail {
+    color: #999;
+  }
+
+  .debug-status {
+    font-weight: 600;
+    color: #007bff;
+  }
+}
+
+// CSS Variables
+:root {
+  --status-width: 80px;
+  --type-width: 100px;
+  --engine-width: 100px;
+  --visibility-width: 80px;
+  --instances-width: 100px;
+  --suites-chart-width: 160px;
+  --builds-chart-width: 400px;
+  --actions-width: 80px;
+}
+
+// PrimeNG deep styling - all in one block
 :host ::ng-deep {
+  .p-progressbar {
+    border-radius: 0%;
+  }
+
+  .p-dataview-header {
+    padding: 0 !important;
+    margin: 0 !important;
+
+    @media screen and (max-width: 768px) {
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+  }
+
+  // Grid view - uniform card heights
+  .p-dataview-grid .p-dataview-content .p-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+
+  .p-dataview-grid .p-dataview-content .p-col-12,
+  .p-dataview-grid .p-dataview-content [class*='col-'] {
+    display: flex;
+    margin-bottom: 1rem;
+  }
+
+  .p-dataview-grid .workflow-grid-item {
+    height: 100%;
+    min-height: 100%;
+  }
+
+  // Dashboard Controls Toolbar
+  .dashboard-controls-toolbar {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 2px solid var(--eosc-green-light);
+    padding: 0.75rem 1.5rem;
+    margin: 0 -1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+
+    @media screen and (max-width: 768px) {
+      padding: 0.75rem 1rem;
+      margin: 0 -0.5rem;
+      gap: 0.75rem;
+    }
+
+    @media screen and (min-width: 1200px) {
+      padding: 1rem 2rem;
+      gap: 1.5rem;
+    }
+
+    // Control groups
+    .toolbar-left,
+    .toolbar-center,
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .toolbar-left {
+      flex: 0 0 auto;
+      justify-content: flex-start;
+    }
+
+    .toolbar-right {
+      flex: 0 0 auto;
+      justify-content: flex-end;
+      margin-left: auto;
+    }
+
+    // Action buttons
+    .toolbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+      background: white;
+      color: var(--eosc-green-dark);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+      i {
+        font-size: 1rem;
+      }
+
+      &:hover {
+        background: var(--eosc-green-light);
+        border-color: var(--eosc-green);
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(31, 135, 135, 0.2);
+      }
+
+      &:active {
+        transform: translateY(0);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+      }
+
+      &.btn-primary {
+        background: var(--eosc-green);
+        color: white;
+        border-color: var(--eosc-green);
+
+        &:hover {
+          background: var(--eosc-green-dark);
+          border-color: var(--eosc-green-dark);
+        }
+      }
+
+      &.btn-active {
+        background: var(--eosc-green-light);
+        border-color: var(--eosc-green);
+      }
+    }
+
+    // Icon-only buttons
+    .toolbar-btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+      background: white;
+      color: var(--eosc-green-dark);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+      &:hover {
+        background: var(--eosc-green-light);
+        border-color: var(--eosc-green);
+        transform: translateY(-1px);
+        box-shadow: 0 2px 6px rgba(31, 135, 135, 0.2);
+      }
+
+      i {
+        font-size: 1rem;
+      }
+    }
+
+    // Sort dropdown
+    .sort-dropdown-container {
+      .sort-label {
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+
+      .p-dropdown {
+        border: 1px solid rgba(31, 135, 135, 0.3);
+        border-radius: 6px;
+        background: white;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        min-width: 160px;
+
+        .p-dropdown-label {
+          padding: 0.5rem 0.75rem;
+          font-size: 0.875rem;
+          font-weight: 500;
+          color: #495057;
+          text-align: left !important;
+
+          i {
+            color: var(--eosc-green);
+            margin-right: 0.5rem;
+          }
+        }
+
+        .p-dropdown-trigger {
+          color: var(--eosc-green-dark);
+          width: 2rem;
+        }
+
+        &:hover {
+          border-color: var(--eosc-green);
+          box-shadow: 0 2px 6px rgba(31, 135, 135, 0.15);
+        }
+
+        &.p-focus {
+          border-color: var(--eosc-green);
+          box-shadow: 0 0 0 3px rgba(31, 135, 135, 0.1);
+        }
+      }
+    }
+
+    // Page size selector at bottom
+    .page-size-selector-bottom {
+      .p-dropdown {
+        border: 1px solid rgba(31, 135, 135, 0.3);
+        border-radius: 6px;
+        background: white;
+        min-width: 70px;
+        height: 32px;
+
+        .p-dropdown-label {
+          padding: 0 0.5rem;
+          font-size: 0.875rem;
+          font-weight: 500;
+          color: var(--eosc-green-dark);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .p-dropdown-trigger {
+          color: var(--eosc-green-dark);
+          width: 1.5rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          .p-dropdown-trigger-icon {
+            font-size: 0.75rem;
+          }
+        }
+
+        &:hover {
+          border-color: var(--eosc-green);
+        }
+
+        &.p-focus {
+          border-color: var(--eosc-green);
+          box-shadow: 0 0 0 2px rgba(31, 135, 135, 0.1);
+        }
+      }
+    }
+
+    // View layout options
+    .p-dataview-layout-options {
+      display: inline-flex;
+      background: white;
+      border-radius: 6px;
+      border: 1px solid rgba(31, 135, 135, 0.3);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+
+      button {
+        padding: 0.5rem 0.75rem;
+        border: none;
+        background: transparent;
+        color: #6c757d;
+        transition: all 0.2s ease;
+        font-size: 1rem;
+
+        &:hover {
+          background: rgba(31, 135, 135, 0.1);
+          color: var(--eosc-green-dark);
+        }
+
+        &.p-highlight {
+          background: var(--eosc-green);
+          color: white;
+        }
+
+        &:first-child {
+          border-right: 1px solid rgba(31, 135, 135, 0.2);
+        }
+      }
+    }
+  }
+
   .p-dropdown {
     width: 14rem;
     font-weight: normal;
+
+    &.p-element {
+      border-radius: 2px;
+      height: 37px !important;
+    }
+
+    .p-dropdown-label {
+      font-size: 0.8rem !important;
+    }
+
+    .p-dropdown-trigger {
+      width: 1.2rem;
+    }
+
+    // Mobile responsive - prevent overflow
+    @media screen and (max-width: 576px) {
+      width: 100% !important;
+      max-width: calc(100vw - 2rem);
+    }
   }
 
+  // Prevent dropdown panel from going off-screen on mobile
+  .p-dropdown-panel {
+    @media screen and (max-width: 576px) {
+      max-width: calc(100vw - 2rem) !important;
+      left: 50% !important;
+      transform: translateX(-50%) !important;
+    }
+  }
+
+  .p-inputtext {
+    font-size: 0.9rem !important;
+  }
+
+  .ng-star-inserted {
+    font-size: 0.8rem !important;
+  }
+
+  // Page Size Selector - global style disabled, using toolbar-specific style
+  // .page-size-selector {
+  //   .p-dropdown {
+  //     border: 1px solid rgba(31, 135, 135, 0.3) !important;
+  //     background: transparent !important;
+  //     box-shadow: none !important;
+  //     height: auto !important;
+  //     min-height: 30px;
+  //     border-radius: 4px;
+
+  //     .p-dropdown-label {
+  //       padding: 0.25rem 0.25rem 0.25rem 0.5rem !important;
+  //       font-weight: 600;
+  //       color: var(--eosc-green-dark);
+  //       font-size: 0.9rem !important;
+  //       display: flex;
+  //       align-items: center;
+  //     }
+
+  //     .p-dropdown-trigger {
+  //       color: var(--eosc-green-dark);
+  //       opacity: 0.6;
+
+  //       &:hover {
+  //         opacity: 1;
+  //       }
+  //     }
+
+  //     &:hover {
+  //       background: rgba(31, 135, 135, 0.1) !important;
+  //       border-color: rgba(31, 135, 135, 0.5) !important;
+  //     }
+  //   }
+  // }
+
+  // Page size dropdown panel - improved styling for consistency
+  .page-size-dropdown {
+    .p-dropdown-panel {
+      min-width: 70px;
+      border-radius: 6px;
+      border: 1px solid rgba(31, 135, 135, 0.3);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+      .p-dropdown-items {
+        padding: 0.25rem 0;
+
+        .p-dropdown-item {
+          padding: 0.5rem 0.75rem;
+          font-weight: 500;
+          font-size: 0.875rem;
+          text-align: center;
+          color: #495057;
+          transition: all 0.15s ease;
+
+          &.p-highlight {
+            background: var(--eosc-green-light);
+            color: var(--eosc-green-dark);
+          }
+
+          &:hover {
+            background: rgba(31, 135, 135, 0.1);
+            color: var(--eosc-green-dark);
+          }
+
+          &:focus {
+            outline: none;
+            background: rgba(31, 135, 135, 0.15);
+          }
+        }
+      }
+    }
+  }
+
+  // Workflow name - larger and lighter
   .workflow-name {
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: black;
+    font-size: 1.5rem;
+    font-weight: 200;
+    letter-spacing: -0.3px;
+    color: var(--eosc-green-dark);
 
     a {
-      color: black;
+      color: var(--eosc-green-dark);
     }
 
     input {
       text-align: center;
+    }
+
+    @media screen and (max-width: 768px) {
+      font-size: 1.55rem;
+      text-align: center !important;
+      width: 100%;
+      max-width: 100% !important;
+      display: block;
+      margin: 0 auto;
+
+      a {
+        display: block;
+        text-align: center;
+        width: 100%;
+        margin: 0 auto;
+      }
     }
   }
 
@@ -200,299 +1399,458 @@
     display: inline-block;
   }
 
-  .workflow-list-item-header {
-    text-align: center;
-    align-items: center;
-    padding: 2rem 0 0;
-    border: none !important;
-    margin: 0 auto;
-    width: 100%;
+  // Item styling - restored original sizing
+  .item-label {
+    font-weight: 400;
+    margin-right: 0.1rem;
+    font-size: 0.875rem;
   }
 
-  .workflow-list-item {
-    display: flex;
-    align-items: center;
-    padding: 0;
-    width: calc(100% - 80px);
-    min-height: 14rem;
+  .item-name {
+    font-size: 1.35rem;
+    font-weight: 200;
+    max-width: calc(100% - 150px);
 
-    .workflow-list-item-status {
-      width: 80px;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      margin: auto;
+    &.large-font {
+      font-size: 1.5rem;
     }
 
-    .workflow-list-item-type-container {
-      width: 120px !important;
-      min-width: 120px !important;
-      text-align: center;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
+    a {
+      font-size: 1.35rem !important;
     }
 
-    .workflow-list-item-type {
-      text-align: center;
-      img {
-        width: 3rem;
-      }
-
-      i {
-        padding: 2rem;
-      }
-    }
-
-    .workflow-list-item-visibility {
-      width: 100px !important;
-      min-width: 100px !important;
-      text-align: center;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-
-      img {
-        width: 100px !important;
-        height: auto !important;
-      }
-
-      i {
-        // padding: 2rem;
-      }
-    }
-
-    .workflow-list-item-version-selector {
-      text-align: center;
-    }
-
-    .workflow-list-item-service-type {
-      text-align: center;
-      img {
-        width: 100px !important;
-        height: auto !important;
-      }
-
-      i {
-        padding: 2rem;
-      }
-    }
-
-    .workflow-name {
-      a {
-        color: black;
-      }
-
-      input {
-        text-align: left;
-      }
-    }
-
-    .workflow-list-item-suites-chart {
-      text-align: center;
-    }
-
-    .workflow-list-item-builds-chart-container {
-      text-align: center;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      margin: auto;
-      width: 400px;
-      // min-width: 400px;
-    }
-
-    .workflow-list-item-builds-chart {
-      // width: 18rem;
-      // margin: auto;
-      text-align: center;
-      // margin: 0;
-      // padding: 0;
+    @media screen and (max-width: 768px) {
+      max-width: 100% !important;
       width: 100%;
-      margin: auto;
-    }
-
-    .workflow-list-detail {
-      flex: 1 1 0;
+      text-align: center;
+      display: block !important;
+      box-sizing: border-box;
     }
   }
 
-  .workflow-grid-item {
-    margin: 0.5em;
-    border: 1px solid #dee2e6;
+  .item-icon {
+    margin-right: 0.1rem;
+  }
+
+  .item-detail {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.2rem;
+    font-size: 0.85rem;
+    font-weight: 400;
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 20px;
+    padding: 0.35rem 0.75rem;
+    margin: 0;
+    transition: all 0.3s ease;
     width: 100%;
-    min-height: 1130px;
+    min-width: 100%;
+    max-width: 100%;
+    flex-shrink: 0;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    box-sizing: border-box;
 
-    .workflow-grid-item-top {
-      display: flex;
-      margin: auto;
-      width: max-content;
-      text-align: right;
-      padding: 1rem;
-      position: absolute;
-      right: 10px;
+    &:hover {
+      background-color: #e9ecef;
+      border-color: #dee2e6;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     }
 
-    .workflow-grid-item-bottom {
-      display: flex;
-      justify-content: center;
-      margin-top: 50px;
-      margin-bottom: 1rem;
-      padding: 1rem;
+    &:active {
+      transform: scale(0.98);
+    }
 
-      button {
-        margin-bottom: 5rem auto 0.4rem;
+    // Expanded state on click
+    &.expanded {
+      position: relative;
+      z-index: 1000;
+      width: 100%;
+      min-width: 100%;
+      max-width: 100%;
+      height: auto;
+      background-color: white;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      border-color: var(--eosc-green-dark);
+      transform: scale(1.02);
+
+      .cut-text {
+        max-width: 100%;
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+        word-break: break-all;
       }
     }
 
-    .workflow-grid-item-description {
-      height: 260px;
+    .badge-header {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.35rem;
+      width: 100%;
+      flex-shrink: 0;
     }
 
-    .workflow-grid-item-engine {
-      .workflow-grid-item-engine-type {
-        img {
-          width: 100px !important;
-          height: auto !important;
+    .badge-content {
+      width: 100%;
+      padding-left: 0.9rem;
+      padding-right: 0.25rem;
+    }
+
+    .item-icon {
+      display: flex;
+      align-items: center;
+      color: var(--eosc-green-dark);
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .item-label {
+      font-weight: 700;
+      color: #495057;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .cut-text {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: all 0.3s ease;
+    }
+
+    a {
+      color: var(--eosc-green-dark);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    .author-link {
+      color: var(--eosc-green-dark);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.2s ease;
+
+      &:hover {
+        color: var(--eosc-green);
+        text-decoration: underline;
+      }
+    }
+
+    .author-name {
+      color: #495057;
+    }
+
+    // Larger badge for authors (may contain multiple names)
+    &.item-author {
+      .badge-content {
+        .authors-list {
+          display: inline-flex;
+          flex-wrap: wrap;
+          gap: 0;
+
+          .author-link,
+          .author-name {
+            display: inline;
+          }
+
+          .author-separator {
+            margin-right: 0.25rem;
+          }
         }
       }
     }
+  }
 
-    .workflow-grid-item-section {
-      margin-top: 2rem;
+  // Grid view specific adjustments
+  .workflow-grid-item {
+    .workflow-item-details {
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      margin-bottom: 1.5rem;
     }
 
-    .workflow-grid-item-section-label {
-      font-size: 1rem;
-    }
+    .item-detail {
+      width: 100%;
+      min-width: 100%;
+      max-width: 100%;
+      text-align: left;
 
-    .workflow-grid-item-type {
-      img {
-        width: 60px !important;
-        height: auto !important;
+      &.expanded {
+        width: 100%;
+        min-width: 100%;
+        max-width: 100%;
       }
     }
+  }
 
-    .workflow-grid-item-visibility {
-      // margin-top: 2rem;
+  // Responsive adjustments for small screens
+  @media screen and (max-width: 1200px) {
+    .workflow-item-details {
+      gap: 0.4rem;
     }
 
-    .workflow-grid-item-edit-action {
-      text-align: right;
-      align-items: right;
-    }
-
-    // .workflow-grid-item-bottom {
-    //   margin: auto;
-    //   padding: 2rem;
-    //   width: 100%;
-
-    //   button {
-    //     margin: auto;
-    //   }
-    // }
-
-    .workflow-grid-item-status {
-      margin-top: 2rem;
-      // margin: 0;
-      // padding: 0;
-      // max-width: 0.5rem;
-    }
-
-    .workflow-grid-item-instances {
+    .item-detail {
       width: 100%;
-      text-align: center;
-      font-weight: 500;
-      font-size: larger;
-      padding: 1rem;
-    }
+      min-width: 100%;
+      max-width: 100%;
+      padding: 0.4rem 0.75rem;
+      font-size: 0.8rem;
 
-    .workflow-grid-item-suites-chart {
-      width: 10rem;
-      margin: 0.5rem auto;
-    }
+      .item-label {
+        font-size: 0.7rem;
+      }
 
-    .workflow-grid-item-builds {
+      .cut-text {
+        max-width: 100%;
+      }
+
+      &.item-author {
+        width: 100%;
+        min-width: 100%;
+        max-width: 100%;
+      }
+
+      &.expanded {
+        width: 100%;
+        min-width: 100%;
+        max-width: 100%;
+      }
+    }
+  }
+
+  @media screen and (max-width: 768px) {
+    .item-detail {
       width: 100%;
-      text-align: center;
-      font-weight: 500;
-      font-size: larger;
-      padding: 1rem;
-    }
+      min-width: 100%;
+      max-width: 100%;
 
+      &.expanded {
+        width: 100%;
+        min-width: 100%;
+        max-width: 100%;
+      }
+    }
+  }
+
+  .item-centered {
+    text-align: center !important;
+    vertical-align: middle !important;
+    min-width: 8rem;
+  }
+
+  // List and grid containers
+  .list-item-card {
+    min-height: auto !important;
+  }
+
+  .list-item-container {
+    height: 15rem;
+  }
+
+  .list-item-summary {
+    font-size: larger;
+    font-weight: lighter;
+    text-align: center;
+  }
+
+  .workflow-item-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  // Responsive grid item
+  .workflow-grid-item {
+    @media screen and (min-width: 768px) {
+      min-height: auto !important;
+      height: auto !important;
+
+      .workflow-grid-item-description {
+        height: auto !important;
+      }
+
+      .workflow-grid-item-bottom {
+        margin-top: 50px !important;
+      }
+    }
+  }
+
+  // Dashboard title - larger text
+  .dashboard-title {
+    font-size: 2.5rem;
+    font-weight: 300;
+    letter-spacing: -0.5px;
+
+    @media screen and (max-width: 768px) {
+      font-size: 1.5rem;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+  }
+
+  // Header fixes for mobile
+  @media screen and (max-width: 768px) {
+    .workflow-list-header,
+    .workflow-list-item-header {
+      min-height: auto !important;
+      height: auto !important;
+      padding: 0.5rem 0 !important;
+    }
+  }
+}
+
+// Mobile overflow prevention - screens smaller than 576px
+@media screen and (max-width: 576px) {
+  :host {
+    display: block;
+    max-width: 100%;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  .workflow-list-item {
+    min-height: auto !important;
+    font-size: 0.75rem !important;
+    max-width: 100%;
+    overflow-x: hidden;
+    box-sizing: border-box;
+  }
+
+  .workflow-list-item-description-container {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 0.5rem;
+    box-sizing: border-box;
+  }
+
+  .item-detail {
+    max-width: 100% !important;
+    box-sizing: border-box;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  .cut-text {
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  // Ensure text elements respect container width
+  // IMPORTANT: Exclude all PrimeNG overlay elements to prevent layout issues
+  p,
+  span,
+  div:not(.p-dropdown):not(.p-dropdown-panel):not(.p-dropdown-items):not(.p-dropdown-item):not(.p-overlaypanel):not(.p-connected-overlay):not(.p-overlay):not([class*='p-overlay']):not(.cdk-overlay-pane):not(.cdk-overlay-container) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  // Specific fix for potential problem elements
+  .item-name {
+    max-width: 100% !important;
+    word-break: break-word;
+  }
+
+  .item-version {
+    max-width: 100% !important;
+  }
+
+  .workflow-list-item-type-container {
+    max-width: 80px !important;
+  }
+
+  .workflow-list-item-visibility {
+    max-width: 80px !important;
+  }
+
+  // Grid view fixes for mobile - ensure charts are visible
+  .workflow-grid-item-section.chart-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 150px;
+    height: auto;
+    width: 100%;
+
+    .workflow-grid-item-suites-chart,
     .workflow-grid-item-builds-chart {
-      width: 18rem;
-      margin: 0.5rem auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      min-height: 120px;
+      height: auto;
+      width: 100%;
+
+      stats-pie-chart,
+      stats-bar-chart {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100px;
+        min-width: 100px;
+        width: 100%;
+      }
     }
+  }
 
-    img {
-      width: 100px !important;
-    }
-
-    .workflow-grid-item-content {
-      text-align: center;
-    }
-
-    // .item-grid-item-bottom {
-    //   margin: auto;
-    //   padding: 4rem;
-    //   width: 100%;
-    //   text-align: center;
-
-    //   button {
-    //     margin: auto;
-    //   }
-    // }
+  .workflow-grid-item-type {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 80px;
   }
 }
 
-:root {
-  --status-width: 80px;
-  --type-width: 100px;
-  --engine-width: 100px;
-  --visibility-width: 80px;
-  --instances-width: 100px;
-  --suites-chart-width: 160px;
-  --builds-chart-width: 400px;
-  --actions-width: 80px;
-}
+// Safari iOS specific fixes
+@supports (-webkit-touch-callout: none) {
+  // CSS specific to Safari iOS devices
+  @media screen and (max-width: 768px) {
+    :host {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
 
-:host ::ng-deep {
-  .p-dataview-header {
-    padding: 0 !important;
+    .workflow-list-item,
+    .workflow-grid-item {
+      max-width: 100%;
+      transform: translateZ(0); // Force GPU acceleration
+      -webkit-transform: translateZ(0);
+    }
+
+    // Prevent horizontal scroll
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    // Fix for 100vw including scrollbar on iOS
+    .p-dataview {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
   }
 }
 
-.workflow-list-header {
-  display: flex;
-  align-items: center;
-  padding: 0 !important;
-  // width: calc(100% - 160px);
-  // width: 100% !important;
-  height: 2rem !important;
-  min-height: 2rem !important;
-}
-
-.workflow-list-status-header {
-  width: 80px;
-}
-
-.workflow-list-actions-header {
-  width: 70px;
-  justify-content: center;
-  display: inline-flex !important;
-  text-align: center;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto;
-  padding: 0;
-}
-
+// Responsive breakpoints
 @media screen and (max-width: 767px) {
   .workflow-list-item {
     min-height: auto !important;
@@ -513,29 +1871,28 @@
   }
 }
 
-@media screen and (min-width: 768px) {
-  :host ::ng-deep .workflow-grid-item {
-    min-height: auto !important;
-    height: auto !important;
-
-    .workflow-grid-item-description {
-      height: auto !important;
-    }
-
-    .workflow-grid-item-bottom {
-      margin-top: 50px !important;
-    }
-  }
-
+@media screen and (min-width: 768px) and (max-width: 1199px) {
   .item-version {
-    margin: -35px 0 0 10px;
+    margin: 0 0 0 10px;
+    min-width: 120px;
   }
 
   .workflow-list-item-description-container {
-    --description-width: calc(100% - 280px);
+    --description-width: calc(100% - 400px);
     width: var(--description-width) !important;
     min-width: var(--description-width) !important;
     max-width: var(--description-width) !important;
+  }
+
+  .item-name {
+    max-width: calc(100% - 130px) !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    @media screen and (max-width: 768px) {
+      max-width: 100% !important;
+      width: 100% !important;
+    }
   }
 
   .workflow-list-item-suites-chart-container {
@@ -546,7 +1903,6 @@
     text-align: center;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     margin: 0 auto;
     padding: 0;
   }
@@ -559,9 +1915,21 @@
 }
 
 @media screen and (min-width: 1024px) {
+  .item-version {
+    margin: -35px 0 0 10px;
+  }
+
+  .workflow-list-item-description-container {
+    --description-width: calc(100% - 580px);
+    width: var(--description-width) !important;
+    min-width: var(--description-width) !important;
+    max-width: var(--description-width) !important;
+  }
+
   .item-name {
     max-width: 100% !important;
   }
+
   .workflow-list-item {
     padding: 1.5rem 0;
   }
@@ -581,7 +1949,6 @@
     text-align: center;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     margin: 0 auto;
     padding: 0;
   }
@@ -598,7 +1965,6 @@
     text-align: center;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     margin: 0 auto;
     padding: 0;
   }
@@ -610,7 +1976,6 @@
     display: inline-block !important;
     text-align: center;
     align-items: center;
-    justify-content: center;
     margin: 0 auto;
     padding: 0;
   }
@@ -622,7 +1987,6 @@
     display: inline-block !important;
     text-align: center;
     align-items: center;
-    justify-content: center;
     margin: 0 auto;
     padding: 0;
   }
@@ -634,7 +1998,6 @@
     display: inline-block !important;
     text-align: center;
     align-items: center;
-    justify-content: center;
     margin: 0 auto;
     padding: 0;
   }
@@ -645,10 +2008,7 @@
     flex-wrap: wrap;
     align-items: left;
     justify-content: left;
-    // margin: 0 auto;
     padding: 0;
-    // min-width: var(--description-width);
-    // max-width: var(--description-width);
   }
 
   .workflow-list-item-description-container {
@@ -656,6 +2016,44 @@
     width: var(--description-width) !important;
     min-width: var(--description-width) !important;
     max-width: var(--description-width) !important;
+  }
+
+  .workflow-list-item-suites-chart-container {
+    width: 120px !important;
+    min-width: 120px !important;
+    justify-content: center;
+    display: inline-flex !important;
+    text-align: center;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0 auto;
+    padding: 0;
+
+    .workflow-list-item-suites-chart {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+  }
+
+  .workflow-list-item-builds-chart-container {
+    width: 320px !important;
+    min-width: 320px !important;
+    justify-content: center;
+    display: inline-flex !important;
+    text-align: center;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0 auto;
+    padding: 0;
+
+    .workflow-list-item-builds-chart {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
   }
 }
 
@@ -667,7 +2065,6 @@
     display: inline-block !important;
     text-align: center;
     align-items: center;
-    justify-content: center;
     margin: 0 auto;
     padding: 0;
   }
@@ -678,10 +2075,7 @@
     flex-wrap: wrap;
     align-items: left;
     justify-content: left;
-    // margin: 0 auto;
     padding: 0;
-    // min-width: var(--description-width);
-    // max-width: var(--description-width);
   }
 
   .workflow-list-item-description-container {
@@ -698,8 +2092,391 @@
     display: inline-block !important;
     text-align: center;
     align-items: center;
-    justify-content: center;
     margin: 0 auto;
     padding: 0;
   }
+}
+
+// Mobile-specific fixes for padding and margins
+@media screen and (max-width: 768px) {
+  // Remove all padding from main containers
+  .card.card-primary.card-outline {
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  // Ensure dataview takes full width
+  :host ::ng-deep .p-dataview {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  // Remove padding from dataview content
+  :host ::ng-deep .p-dataview-content {
+    padding: 0 !important;
+  }
+}
+
+// Fix for version selector on mobile
+@media screen and (max-width: 768px) {
+  .workflow-grid-item-version-selector {
+    position: relative;
+    z-index: 100;
+
+    .p-dropdown {
+      pointer-events: auto !important;
+      cursor: pointer !important;
+
+      .p-dropdown-label,
+      .p-dropdown-trigger {
+        pointer-events: auto !important;
+        cursor: pointer !important;
+      }
+    }
+  }
+
+  // Ensure dropdown panels are above other content
+  .p-dropdown-panel {
+    z-index: 1001 !important;
+  }
+}
+
+// Fix for version selector visibility on mobile
+@media screen and (max-width: 768px) {
+  .workflow-grid-item-version-selector {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+
+    .p-dropdown {
+      width: calc(100% - 20px) !important;
+      max-width: calc(100% - 20px) !important;
+      margin-left: 10px !important;
+      margin-right: 10px !important;
+    }
+  }
+}
+
+// Additional padding fixes for mobile elements
+@media screen and (max-width: 768px) {
+  // Add padding to grid info cells for better spacing
+  .workflow-grid-info-cell {
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+  }
+
+  // Ensure workflow name has proper padding
+  .workflow-grid-item-description {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  // Add padding to chart sections
+  .workflow-grid-item-section.chart-section {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+}
+
+/* Fix for workflow-version-selector causing layout shrink */
+.workflow-grid-item-version-selector,
+.workflow-list-item-version-selector {
+  position: relative !important;
+  width: auto !important;
+  max-width: 120px !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+
+/* Prevent dropdown from affecting parent width */
+.workflow-grid-item-version-selector .p-dropdown,
+.workflow-list-item-version-selector .p-dropdown {
+  width: 100% !important;
+  max-width: 120px !important;
+  position: relative !important;
+}
+
+/* Ensure dropdown panel doesn't cause overflow issues */
+.workflow-grid-item-version-selector .p-dropdown-panel,
+.workflow-list-item-version-selector .p-dropdown-panel {
+  position: absolute !important;
+  z-index: 1001 !important;
+}
+
+/* Mobile specific fixes */
+@media screen and (max-width: 768px) {
+  .workflow-grid-item-version-selector,
+  .workflow-list-item-version-selector {
+    min-width: 60px !important;
+    width: auto !important;
+    max-width: 100px !important;
+  }
+
+  .workflow-grid-item-version-selector .p-dropdown,
+  .workflow-list-item-version-selector .p-dropdown {
+    width: 100% !important;
+    min-width: 60px !important;
+    max-width: 100px !important;
+  }
+
+  // Ensure type icon is visible and properly sized on mobile
+  .workflow-grid-item-type {
+    img {
+      width: 36px !important;
+      height: auto !important;
+      max-width: 100%;
+    }
+
+    i {
+      font-size: 1.5rem !important;
+    }
+  }
+
+  // Ensure info row displays properly on mobile
+  .workflow-grid-info-row {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-around !important;
+    align-items: flex-start !important;
+    width: 100%;
+
+    .workflow-grid-info-cell {
+      flex: 1 !important;
+      min-width: 0;
+      padding: 0.25rem !important;
+
+      &:not(:last-child) {
+        border-right: 1px solid #e9ecef;
+      }
+    }
+  }
+
+  // Mobile toolbar controls layout - 2 rows
+  .dashboard-controls-toolbar {
+    .toolbar-mobile {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0.5rem 0;
+
+      .toolbar-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        gap: 0.75rem;
+
+        .toolbar-left,
+        .toolbar-right {
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+
+        .toolbar-left {
+          justify-content: flex-start;
+          margin-left: 0.25rem;
+        }
+
+        .toolbar-right {
+          justify-content: flex-end;
+        }
+
+        // Compact buttons for mobile
+        .toolbar-btn-icon {
+          width: 36px;
+          height: 36px;
+          padding: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+
+          i {
+            font-size: 1rem;
+          }
+        }
+
+        .toolbar-btn {
+          padding: 0.4rem 0.8rem;
+          font-size: 0.85rem;
+          height: 36px;
+          display: flex;
+          align-items: center;
+          gap: 0.4rem;
+
+          i {
+            font-size: 0.9rem;
+          }
+
+          span {
+            font-size: 0.8rem;
+          }
+        }
+
+        // Sort dropdown compact
+        .sort-dropdown-container {
+          .p-dropdown {
+            width: 130px !important;
+            height: 36px !important;
+
+            .p-dropdown-label {
+              padding: 0.4rem 0.5rem;
+              font-size: 0.8rem;
+
+              i {
+                font-size: 0.8rem;
+                margin-right: 0.2rem;
+              }
+            }
+
+            .p-dropdown-trigger {
+              width: 1.5rem;
+            }
+          }
+        }
+
+        // Page size compact
+        .page-size-selector {
+          .p-dropdown {
+            width: 60px !important;
+            min-width: 60px !important;
+            height: 36px !important;
+
+            .p-dropdown-label {
+              padding: 0 0.4rem;
+              font-size: 0.85rem;
+            }
+          }
+        }
+
+        // View toggle compact
+        .p-dataview-layout-options {
+          height: 36px;
+
+          button {
+            padding: 0.4rem 0.6rem;
+            font-size: 0.9rem;
+          }
+        }
+      }
+    }
+  }
+}
+
+// Info row layout for tablet and mobile (up to xl breakpoint)
+.workflow-list-info-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0.5rem 0;
+  margin: 0.5rem 0;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+  border: 1px solid #e9ecef;
+
+  .workflow-list-info-cell {
+    flex: 1;
+    text-align: center;
+    padding: 0 0.5rem;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:not(:last-child) {
+      border-right: 1px solid #e9ecef;
+    }
+
+    .workflow-list-item-type,
+    .workflow-list-item-visibility {
+      padding: 0.25rem 0;
+
+      .mobile-info-icon {
+        font-size: 1.25rem !important;
+      }
+
+      .mobile-type-icon {
+        width: 28px;
+        height: auto;
+      }
+    }
+
+    .workflow-list-item-version-selector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  }
+}
+
+// Browse Mode Indicator
+.browse-mode-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(
+    135deg,
+    rgba(31, 135, 135, 0.1) 0%,
+    rgba(31, 135, 135, 0.05) 100%
+  );
+  border: 1px solid var(--eosc-green-light);
+  border-radius: 6px;
+  color: var(--eosc-green-dark);
+  font-weight: 500;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+
+  i {
+    color: var(--eosc-green);
+    font-size: 1.1rem;
+  }
+}
+
+// Workflow subscribed highlight in browse mode
+.workflow-subscribed-browse {
+  background: linear-gradient(
+    135deg,
+    rgba(31, 135, 135, 0.08) 0%,
+    rgba(31, 135, 135, 0.04) 100%
+  );
+  border-left: 4px solid var(--eosc-green);
+  box-shadow: 0 2px 8px rgba(31, 135, 135, 0.15);
+
+  &:hover {
+    box-shadow: 0 4px 12px rgba(31, 135, 135, 0.2);
+  }
+
+  // Make action controls background transparent
+  .workflow-list-item-actions {
+    background-color: transparent !important;
+
+    .btn {
+      background-color: transparent !important;
+    }
+  }
+
+  // Make version selector background transparent using ::ng-deep
+  workflow-version-selector::ng-deep .p-dropdown {
+    background-color: transparent !important;
+    border-color: rgba(31, 135, 135, 0.3) !important;
+
+    .p-dropdown-label {
+      background-color: transparent !important;
+    }
+
+    .p-dropdown-trigger {
+      background-color: transparent !important;
+    }
+
+    &:hover {
+      border-color: var(--eosc-green) !important;
+    }
+  }
+}
+
+// Grid view specific subscribed styling
+.workflow-grid-item.workflow-subscribed-browse {
+  border-left: 4px solid var(--eosc-green);
 }

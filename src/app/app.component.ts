@@ -20,7 +20,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, effect, OnDestroy, OnInit } from '@angular/core';
 import { SwUpdate, VersionEvent } from '@angular/service-worker';
 
 import { Router } from '@angular/router';
@@ -37,14 +37,16 @@ import {
   NgcNoCookieLawEvent,
   NgcStatusChangeEvent,
 } from 'ngx-cookieconsent';
+import { WorkflowStore } from './utils/services/workflows.store';
+import { ToastrService } from 'ngx-toastr';
 
 declare var $: any;
 
 @Component({
-    selector: 'app-root',
-    templateUrl: './app.component.html',
-    styleUrls: ['./app.component.scss'],
-    standalone: false
+  selector: 'app-root',
+  templateUrl: './app.component.html',
+  styleUrls: ['./app.component.scss'],
+  standalone: false,
 })
 export class AppComponent implements OnInit, OnDestroy {
   title = 'LifeMonitor';
@@ -69,7 +71,9 @@ export class AppComponent implements OnInit, OnDestroy {
     private cachedHttpClient: CachedHttpClientService,
     private ccService: NgcCookieConsentService,
     private config: AppConfigService,
-    private router: Router
+    private router: Router,
+    private workflowsStore: WorkflowStore,
+    private toastService: ToastrService
   ) {
     this.refreshStatus$ = this.cachedHttpClient.refreshProgressStatus$;
   }
@@ -83,60 +87,61 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-
     if (this.maintenanceModeEnabled) {
-      console.log("Current route: " + this.router.url);
-      if (this.router.url !== '/maintenance'
-        && !this.router.url.startsWith('/static')) {
+      console.log('Current route: ' + this.router.url);
+      if (
+        this.router.url !== '/maintenance' &&
+        !this.router.url.startsWith('/static')
+      ) {
         return this.router.navigateByUrl('/maintenance');
       }
     }
 
-    if (this.swUpdate.isEnabled) {
-      this.checkVersionSubscription = this.updateAvailable.subscribe(() => {
-        this.inputDialog.show({
-          iconImage: '/assets/img/logo/lm/LifeMonitorLogo.png',
-          iconImageSize: '250',
-          question: "<span class='text-primary'>new version available</span>",
-          description: '... restarting ...',
-          enableCancel: false,
-          onConfirm: null,
-          enableClose: false,
-        });
+    // if (this.swUpdate.isEnabled) {
+    //   this.checkVersionSubscription = this.updateAvailable.subscribe(() => {
+    //     this.inputDialog.show({
+    //       iconImage: '/assets/img/logo/lm/LifeMonitorLogo.png',
+    //       iconImageSize: '250',
+    //       question: "<span class='text-primary'>new version available</span>",
+    //       description: '... restarting ...',
+    //       enableCancel: false,
+    //       onConfirm: null,
+    //       enableClose: false,
+    //     });
 
-        this.cachedHttpClient.clear().then(() => {
-          setTimeout(() => {
-            window.location.reload();
-          }, 4000);
-        });
-      });
-    }
+    //     this.cachedHttpClient.clear().then(() => {
+    //       setTimeout(() => {
+    //         window.location.reload();
+    //       }, 4000);
+    //     });
+    //   });
+    // }
 
     // subscribe to cookieconsent observables to react to main events
-    this.popupOpenSubscription = this.ccService.popupOpen$.subscribe(() => { });
+    this.popupOpenSubscription = this.ccService.popupOpen$.subscribe(() => {});
 
     this.popupCloseSubscription = this.ccService.popupClose$.subscribe(
-      () => { }
+      () => {}
     );
 
     this.initializeSubscription = this.ccService.initializing$.subscribe(
-      (event: NgcInitializingEvent) => { }
+      (event: NgcInitializingEvent) => {}
     );
 
     this.statusChangeSubscription = this.ccService.statusChange$.subscribe(
-      (event: NgcStatusChangeEvent) => { }
+      (event: NgcStatusChangeEvent) => {}
     );
 
     this.revokeChoiceSubscription = this.ccService.revokeChoice$.subscribe(
-      () => { }
+      () => {}
     );
 
     this.noCookieLawSubscription = this.ccService.noCookieLaw$.subscribe(
-      (event: NgcNoCookieLawEvent) => { }
+      (event: NgcNoCookieLawEvent) => {}
     );
   }
 
-  ngAfterViewInit() { }
+  ngAfterViewInit() {}
 
   ngOnDestroy() {
     if (this.checkVersionSubscription) {

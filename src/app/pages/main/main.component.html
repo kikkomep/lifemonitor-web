@@ -34,6 +34,7 @@ SOFTWARE.
 
   <div #contentWrapper [ngClass]="{'content-wrapper': !maintenanceMode}">
     <router-outlet></router-outlet>
+     <!-- <app-workflow-list *ngIf="!maintenanceMode"></app-workflow-list> -->
   </div>
 
   <!--<aside class="control-sidebar control-sidebar-dark"></aside>

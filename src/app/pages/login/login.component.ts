@@ -29,12 +29,13 @@ import { ActiveToast, ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
 import { Logger, LoggerManager } from 'src/app/utils/logging';
 import { User } from 'src/app/models/user.modes';
+import { UserContextService } from 'src/app/utils/services/userctx.service';
 
 @Component({
-    selector: 'app-login',
-    templateUrl: './login.component.html',
-    styleUrls: ['./login.component.scss'],
-    standalone: false
+  selector: 'app-login',
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.scss'],
+  standalone: false,
 })
 export class LoginComponent implements OnInit, OnDestroy {
   public loginForm: UntypedFormGroup;
@@ -51,45 +52,49 @@ export class LoginComponent implements OnInit, OnDestroy {
     private router: Router,
     private toastr: ToastrService,
     private appService: AppService,
-    private activatedRoute: ActivatedRoute
-  ) {}
-
-  ngOnInit() {
-    this.logger.debug('Login component initialization...');
+    private activatedRoute: ActivatedRoute,
+    private userCtx: UserContextService
+  ) {
+    this.logger.warn('Login component initialization...');
     this.renderer.addClass(document.querySelector('app-root'), 'login-page');
     this.queryParamsSubscription = this.activatedRoute.queryParams.subscribe(
       (params) => {
         let callback = params['callback'];
-        this.logger.debug(
+        this.logger.warn(
           'Callback... ',
           callback,
           !callback,
           callback == 'undefined'
         );
-        this.logger.debug('callback is undefined: ', callback === 'undefined');
+        this.logger.warn('callback is undefined: ', callback === 'undefined');
         this.toastr.clear();
         this.previousToast = this.toastr.info('Authorizing...');
         this.appService.login().then((logged) => {
           if (logged) {
-            this.logger.debug('User logged in...');
-            this.appService.loadUserProfile().subscribe((user: User) => {
-              this.router.navigateByUrl('/dashboard');
-              if (this.previousToast)
-                this.toastr.remove(this.previousToast.toastId);
-              this.previousToast = this.toastr.success(
-                'You have successfully <b>logged in</b>',
-                `Hi, ${user.username}`,
-                {
-                  enableHtml: true,
-                  timeOut: 4000,
-                }
-              );
+            this.logger.warn('User logged in...');
+            this.userCtx.initSubscription().subscribe((user: User | null) => {
+              this.logger.warn('User context initialized after login.', user);
+              this.appService.loadUserProfile().subscribe((user: User) => {
+                this.router.navigateByUrl('/dashboard');
+                if (this.previousToast)
+                  this.toastr.remove(this.previousToast.toastId);
+                this.previousToast = this.toastr.success(
+                  'You have successfully <b>logged in</b>',
+                  `Hi, ${user.username}`,
+                  {
+                    enableHtml: true,
+                    timeOut: 4000,
+                  }
+                );
+              });
             });
           }
         });
       }
     );
   }
+
+  ngOnInit() {}
 
   ngOnDestroy() {
     this.renderer.removeClass(document.querySelector('app-root'), 'login-page');

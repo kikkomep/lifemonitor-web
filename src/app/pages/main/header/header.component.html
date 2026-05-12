@@ -21,7 +21,9 @@ SOFTWARE.
 -->
 
 <!-- <nav class="main-header navbar navbar-expand navbar-white navbar-light"> -->
-<nav class="main-header navbar navbar-toggleable-sm navbar-expand-md navbar-white" style="
+<nav
+  class="main-header navbar navbar-toggleable-sm navbar-expand-md navbar-white"
+  style="
     height: 80px;
     background: rgb(9, 75, 75);
     position: fixed;
@@ -30,7 +32,8 @@ SOFTWARE.
     border: none;
     margin: 0;
     padding: 0;
-  ">
+  "
+>
   <!--<nav class="main-header navbar navbar-toggleable-sm navbar-expand-md navbar-white" style="
     height: 80px;
     background: rgb(9, 75, 75);
@@ -40,14 +43,17 @@ SOFTWARE.
       rgba(26, 118, 118, 1) 80%
     );
   ">-->
-  <a [routerLink]="['/dashboard']" class="navbar-brand mx-auto mt-0 text-center" href="#">
-    <img src="/assets/img/logo/lm/LifeMonitorLogo.png" alt="LifeMonitor Web App" width="90px" class="brand-image" style="
-        position: absolute;
-        left: 50%;
-        margin-top: -35px;
-        margin-left: -45px !important;
-        height: 70px;
-      " />
+  <a
+    [routerLink]="['/dashboard']"
+    class="navbar-brand mx-auto mt-0 text-center"
+    href="#"
+  >
+    <img
+      src="/assets/img/logo/lm/LifeMonitorLogo.png"
+      alt="LifeMonitor Web App"
+      class="brand-image"
+      style="height: 70px; max-width: 90px"
+    />
     <!-- <img
     src="/assets/img/logo/lm/LifeMonitor_Text.svg"
     style="color: white"
@@ -57,11 +63,12 @@ SOFTWARE.
     /> -->
   </a>
 
-  @if (!isUserLogged && !maintenanceMode) {
-    <a [routerLink]="['/login']" class="btn btn-primary btn-lg mr-4"
-      role="button">
+  @if (!isUserLogged$() && !maintenanceMode) {
+  <div class="ml-auto">
+    <a [routerLink]="['/login']" class="btn btn-primary btn-lg" role="button">
       <i class="fas fa-sign-in-alt mr-2"></i>Sign In
     </a>
+  </div>
   }
 
   <!-- <button
@@ -75,7 +82,7 @@ SOFTWARE.
   >
   ☰
 </button> -->
-@if (isUserLogged) {
+  @if (isUserLogged$()) {
   <nav class="navbar">
     <ul class="nav ml-auto float-right">
       <!-- <app-messages-dropdown-menu></app-messages-dropdown-menu> -->
@@ -84,5 +91,5 @@ SOFTWARE.
       <app-user-dropdown-menu #userDropdownMenu></app-user-dropdown-menu>
     </ul>
   </nav>
-}
+  }
 </nav>

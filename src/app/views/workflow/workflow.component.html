@@ -20,203 +20,340 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 
-<app-loader [enabled]="!workflow || !suites" loadingText="... loading ..." marginTop="-300"></app-loader>
+<app-loader
+  [enabled]="(!workflow() || !suites()) && !loadingError() && !store.error()"
+  loadingText="... loading workflow ..."
+  marginTop="0"
+></app-loader>
 
-@if (workflow && suites) {
-  <div class="content-header">
-    <div class="container-fluid">
-      <div class="row">
-        <div class="col-sm-6">
-          <h1 class="m-0 text-dark"></h1>
+<p-progressBar
+  class="loading-progressbar"
+  mode="determinate"
+  [value]="loadingWorkflowStatus()?.completionPercentage || 0"
+  [showValue]="false"
+>
+</p-progressBar>
+
+@if (loadingError()) {
+<div class="alert alert-danger mx-4 mt-4" role="alert">
+  <h4 class="alert-heading">Error Loading Workflow</h4>
+  <p>{{ loadingError() }}</p>
+  <hr />
+  <p class="mb-0">
+    <a class="btn btn-primary" [routerLink]="['/dashboard']">
+      <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+    </a>
+    <a class="btn btn-secondary ml-2" [routerLink]="['/login']">
+      <i class="fas fa-sign-in-alt mr-2"></i>Login
+    </a>
+  </p>
+</div>
+} @else if ((!workflow() || !suites()) && showLoadingMessage()) {
+<!-- Loading message appears after 4 seconds - positioned below header -->
+<div class="container-fluid" style="margin-top: 120px">
+  <div class="row justify-content-center">
+    <div class="col-12 col-sm-10 col-md-8 col-lg-6">
+      <div class="card shadow-sm border-0">
+        <div class="card-body text-center p-4 p-md-5">
+          @if (!workflow()) {
+          <h5 class="card-title text-secondary mb-3">Loading workflow...</h5>
+          <p class="card-text text-muted small" style="word-wrap: break-word">
+            <i class="fas fa-info-circle mr-1"></i>
+            If this takes too long, please check your connection or try logging
+            in again.
+          </p>
+          } @if (workflow() && !suites()) {
+          <h5 class="card-title text-secondary mb-3">Loading test suites...</h5>
+          <p class="card-text text-muted small" style="word-wrap: break-word">
+            <i class="fas fa-info-circle mr-1"></i>
+            If this takes too long, the workflow may not have any test suites
+            configured.
+          </p>
+          }
         </div>
-        <!-- /.col -->
-        <div class="col-sm-6">
-          <ol class="breadcrumb float-right mr-lg-4 mr-md-2">
-            <li class="breadcrumb-item">
-              <a [routerLink]="['/dashboard']"><i class="fas fa-home p-1"></i>Home</a>
-            </li>
-            <li class="breadcrumb-item active">
-              <i class="fas fa-cogs p-1"></i>Workflow
-            </li>
-          </ol>
-        </div>
-        <!-- /.col -->
       </div>
-      <!-- /.row -->
-      <!-- /.workflow header -->
-      <workflow-header [workflow]="workflow"></workflow-header>
-      <!-- /.workflow header -->
     </div>
-    <!-- /.container-fluid -->
   </div>
+</div>
+} @if (workflow() && suites()) {
+<div class="content-header py-0">
+  <div class="container-fluid">
+    <!-- Minimal breadcrumb aligned to right -->
+    <div class="row">
+      <div class="col-12">
+        <ol class="workflow-breadcrumb float-right">
+          <li class="breadcrumb-item">
+            <a [routerLink]="['/dashboard']"><i class="fas fa-home"></i>Home</a>
+          </li>
+          <li class="breadcrumb-item active">
+            <i class="fas fa-cogs"></i>Workflow
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- /.workflow header -->
+    <workflow-header
+      [uuid]="workflowUuid()"
+      [version]="currentVersionString()"
+      [workflow]="workflow()"
+    >
+    </workflow-header>
+    <!-- /.workflow header -->
+  </div>
+  <!-- /.container-fluid -->
+</div>
 }
 <!-- /.content-header -->
 
-@if (workflow && suites) {
-  <section class="content mx-lg-4 p-2">
-    <!-- <div class="container-fluid"> -->
-    @if (workflow && workflow.suites) {
-      <div style="margin-top: 50px">
-        <h3 style="color: var(--primary)">
-          @if (!suiteNameFilter) {
-            <span data-toggle="tooltip" data-placement="right" data-html="true"
-              pTooltip="The dashboard collects test suites for the workflow '{{workflow.name}}'"
-              [showDelay]="1500">
-              Suites
-            </span>
-          }
-          @if (suiteNameFilter) {
-            <div>
-              <ng-container #searchResults>
-                @if (((suites | itemFilterPipe: suiteNameFilter).length == 0)) {
-                  @if (suiteNameFilter == '______ALL_____') {
-                    No test suite found
-                  } @else {
-                    No test suite matching "<b>{{suiteNameFilter}}</b>"
-                  }
-                } @else {
-                  @if (suiteNameFilter == '______ALL_____') {
-                    Suites
-                  } @else {
-                    Suites matching "<b>{{suiteNameFilter}}</b>"
-                  }
-                }
-              </ng-container>
-            </div>
-          }
-        </h3>
-        <!-- Small boxes (Stat box) -->
-        <div class="row">
-          <div class="col-lg-3 col-6">
-            <!-- small box -->
-            <div class="small-box bg-primary" (click)="filterByStatus('all_passing')" data-toggle="tooltip"
-              tooltipPosition="bottom" data-html="true" [showDelay]="1500"
-              pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i> click to filter <b>passing</b> suites</div>">
-              @if (!workflow.suites) {
-                <div class="overlay dark">
-                  <i class="fas fa-3x fa-sync-alt"></i>
-                </div>
-              }
-              @if (suites && statusFilter && statusFilter != 'all_passing') {
-                <div class="overlay dark"></div>
-              }
-              <div class="inner">
-                <h3>
-                  {{ workflow.suites ? workflow.suites.getStatsLength(workflow.suites.all_passing, suiteNameFilter) : 0 }}
-                </h3>
-                <p>Passing</p>
-              </div>
-              <div class="icon">
-                <i class="fa fa-thumbs-up"></i>
-              </div>
-              <div class="small-box-footer" style="height: 22px">
-                <div style="display: inline-block; padding: 0"></div>
-                <!-- More info <i class="fas fa-arrow-circle-right"></i> -->
-              </div>
-            </div>
-          </div>
-          <!-- ./col -->
-          <div class="col-lg-3 col-6">
-            <!-- small box -->
-            <div class="small-box bg-warning" (click)="filterByStatus('some_passing')" data-toggle="tooltip"
-              tooltipPosition="bottom" data-html="true" [showDelay]="1500"
-              pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i> click to filter partially <b>passing</b> suites</div>">
-              @if (!workflow.suites) {
-                <div class="overlay dark">
-                  <i class="fas fa-3x fa-sync-alt"></i>
-                </div>
-              }
-              @if (suites && statusFilter && statusFilter != 'some_passing') {
-                <div class="overlay dark"></div>
-              }
-              <div class="inner">
-                <h3>
-                  {{ workflow.suites ? workflow.suites.getStatsLength(workflow.suites.some_passing, suiteNameFilter) : 0
-                  }}
-                </h3>
-                <p>Some passing</p>
-              </div>
-              <div class="icon">
-                <i class="fas fa-radiation"></i>
-              </div>
-              <div class="small-box-footer" style="height: 22px">
-                <div style="display: inline-block; padding: 0"></div>
-                <!-- More info <i class="fas fa-arrow-circle-right"></i> -->
-              </div>
-            </div>
-          </div>
-          <!-- ./col -->
-          <div class="col-lg-3 col-6">
-            <!-- small box -->
-            <div class="small-box bg-danger" (click)="filterByStatus('all_failing')" data-toggle="tooltip"
-              tooltipPosition="bottom" data-html="true" [showDelay]="1500"
-              pTooltip="<div class='text-xs'><i class='fas fa-question-circle mx-1'></i> click to filter <b>failing</b> suites</div>">
-              @if (!workflow.suites) {
-                <div class="overlay dark">
-                  <i class="fas fa-3x fa-sync-alt"></i>
-                </div>
-              }
-              @if (suites && statusFilter && statusFilter != 'all_failing') {
-                <div class="overlay dark"></div>
-              }
-              <div class="inner">
-                <h3>
-                  {{ workflow.suites ? workflow.suites.getStatsLength(workflow.suites.all_failing, suiteNameFilter) : 0 }}
-                </h3>
-                <p>Failing</p>
-              </div>
-              <div class="icon">
-                <i class="fa fa-thumbs-down"></i>
-              </div>
-              <div class="small-box-footer" style="height: 22px">
-                <div style="display: inline-block; padding: 0"></div>
-                <!-- More info <i class="fas fa-arrow-circle-right"></i> -->
-              </div>
-            </div>
-          </div>
-          <!-- ./col -->
-          <div class="col-lg-3 col-6">
-            <!-- small box -->
-            <div class="small-box bg-gray" (click)="filterByStatus('unknown')" data-html="true" data-toggle="tooltip"
-              tooltipPosition="bottom" [showDelay]="1500" tooltipPosition="bottom"
-              pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i> click to filter suites in <b>unknown</b> state</div>">
-              @if (!workflow.suites) {
-                <div class="overlay dark">
-                  <i class="fas fa-3x fa-sync-alt"></i>
-                </div>
-              }
-              @if (suites && statusFilter && statusFilter != 'unknown') {
-                <div class="overlay dark"></div>
-              }
-              <div class="inner">
-                <h3>
-                  {{ workflow.suites ? workflow.suites.getStatsLength(workflow.suites.unknown, suiteNameFilter) : 0 }}
-                </h3>
-                <p>Unavailable</p>
-              </div>
-              <div class="icon">
-                <i class="fa fa-question-circle"></i>
-              </div>
-              <div class="small-box-footer" style="height: 22px">
-                <div style="display: inline-block; padding: 0"></div>
-                <!-- More info <i class="fas fa-arrow-circle-right"></i> -->
-              </div>
-            </div>
-          </div>
-          <!-- ./col -->
-        </div>
-        <!-- /.row -->
+@if (workflow() && suites()) {
+<section class="content" style="padding: 0 0.5rem; margin: 0 10px">
+  <!-- <div class="container-fluid"> -->
+  @if (workflowWithSuites() && workflowWithSuites().suites) {
+  <div style="margin-top: 0px; padding-left: 0.5rem">
+    <h3 style="color: var(--primary)">
+      @if (!suiteNameFilter) {
+      <span
+        data-toggle="tooltip"
+        data-placement="right"
+        data-html="true"
+        pTooltip="The dashboard collects test suites for the workflow '{{
+          workflow().name
+        }}'"
+        [showDelay]="1500"
+      >
+        Suites
+      </span>
+      } @if (suiteNameFilter) {
+      <div>
+        <ng-container #searchResults>
+          @if (((suites() | itemFilterPipe: suiteNameFilter).length == 0)) { @if
+          (suiteNameFilter == '______ALL_____') { No test suite found } @else {
+          No test suite matching "<b>{{ suiteNameFilter }}</b
+          >" } } @else { @if (suiteNameFilter == '______ALL_____') { Suites }
+          @else { Suites matching "<b>{{ suiteNameFilter }}</b
+          >" } }
+        </ng-container>
       </div>
-    }
-    <!-- scroll top button -->
-    <app-scroll [hidden]="!(showScroll$ | async)" (scrollToTop)="scrollTop()"></app-scroll>
-    <!-- Search Bar -->
-    <item-search-bar elementType="suites" [(filterValue)]="suiteNameFilter"
-    [(sortingOrder)]="suiteSortingOrder"></item-search-bar>
-  <test-suites [suites]="
-      suites
+      }
+    </h3>
+    <!-- Small boxes (Stat box) -->
+    <div class="row">
+      <div class="col-lg-3 col-6">
+        <!-- small box -->
+        <div
+          class="small-box bg-primary"
+          (click)="filterByStatus('all_passing')"
+          data-toggle="tooltip"
+          tooltipPosition="bottom"
+          data-html="true"
+          [showDelay]="1500"
+          pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i> click to filter <b>passing</b> suites</div>"
+        >
+          @if (!workflowWithSuites().suites) {
+          <div class="overlay dark">
+            <i class="fas fa-3x fa-sync-alt"></i>
+          </div>
+          } @if (suites() && statusFilter() && statusFilter() != 'all_passing')
+          {
+          <div class="overlay dark"></div>
+          }
+          <div class="inner">
+            <h3>
+              {{
+                workflowWithSuites().suites
+                  ? workflowWithSuites().suites.getStatsLength(
+                      workflowWithSuites().suites.all_passing,
+                      suiteNameFilter
+                    )
+                  : 0
+              }}
+            </h3>
+            <p>Passing</p>
+          </div>
+          <div class="icon">
+            <i class="fa fa-thumbs-up"></i>
+          </div>
+          <div class="small-box-footer" style="height: 22px">
+            <div style="display: inline-block; padding: 0"></div>
+            <!-- More info <i class="fas fa-arrow-circle-right"></i> -->
+          </div>
+        </div>
+      </div>
+      <!-- ./col -->
+      <div class="col-lg-3 col-6">
+        <!-- small box -->
+        <div
+          class="small-box bg-warning"
+          (click)="filterByStatus('some_passing')"
+          data-toggle="tooltip"
+          tooltipPosition="bottom"
+          data-html="true"
+          [showDelay]="1500"
+          pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i> click to filter partially <b>passing</b> suites</div>"
+        >
+          @if (!workflowWithSuites().suites) {
+          <div class="overlay dark">
+            <i class="fas fa-3x fa-sync-alt"></i>
+          </div>
+          } @if (suites() && statusFilter() && statusFilter() != 'some_passing')
+          {
+          <div class="overlay dark"></div>
+          }
+          <div class="inner">
+            <h3>
+              {{
+                workflowWithSuites().suites
+                  ? workflowWithSuites().suites.getStatsLength(
+                      workflowWithSuites().suites.some_passing,
+                      suiteNameFilter
+                    )
+                  : 0
+              }}
+            </h3>
+            <p>Some passing</p>
+          </div>
+          <div class="icon">
+            <i class="fas fa-radiation"></i>
+          </div>
+          <div class="small-box-footer" style="height: 22px">
+            <div style="display: inline-block; padding: 0"></div>
+            <!-- More info <i class="fas fa-arrow-circle-right"></i> -->
+          </div>
+        </div>
+      </div>
+      <!-- ./col -->
+      <div class="col-lg-3 col-6">
+        <!-- small box -->
+        <div
+          class="small-box bg-danger"
+          (click)="filterByStatus('all_failing')"
+          data-toggle="tooltip"
+          tooltipPosition="bottom"
+          data-html="true"
+          [showDelay]="1500"
+          pTooltip="<div class='text-xs'><i class='fas fa-question-circle mx-1'></i> click to filter <b>failing</b> suites</div>"
+        >
+          @if (!workflowWithSuites().suites) {
+          <div class="overlay dark">
+            <i class="fas fa-3x fa-sync-alt"></i>
+          </div>
+          } @if (suites() && statusFilter() && statusFilter() != 'all_failing')
+          {
+          <div class="overlay dark"></div>
+          }
+          <div class="inner">
+            <h3>
+              {{
+                workflowWithSuites().suites
+                  ? workflowWithSuites().suites.getStatsLength(
+                      workflowWithSuites().suites.all_failing,
+                      suiteNameFilter
+                    )
+                  : 0
+              }}
+            </h3>
+            <p>Failing</p>
+          </div>
+          <div class="icon">
+            <i class="fa fa-thumbs-down"></i>
+          </div>
+          <div class="small-box-footer" style="height: 22px">
+            <div style="display: inline-block; padding: 0"></div>
+            <!-- More info <i class="fas fa-arrow-circle-right"></i> -->
+          </div>
+        </div>
+      </div>
+      <!-- ./col -->
+      <div class="col-lg-3 col-6">
+        <!-- small box -->
+        <div
+          class="small-box bg-gray"
+          (click)="filterByStatus('unknown')"
+          data-html="true"
+          data-toggle="tooltip"
+          tooltipPosition="bottom"
+          [showDelay]="1500"
+          tooltipPosition="bottom"
+          pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i> click to filter suites in <b>unknown</b> state</div>"
+        >
+          @if (!workflowWithSuites().suites) {
+          <div class="overlay dark">
+            <i class="fas fa-3x fa-sync-alt"></i>
+          </div>
+          } @if (suites() && statusFilter() && statusFilter() != 'unknown') {
+          <div class="overlay dark"></div>
+          }
+          <div class="inner">
+            <h3>
+              {{
+                workflowWithSuites().suites
+                  ? workflowWithSuites().suites.getStatsLength(
+                      workflowWithSuites().suites.unknown,
+                      suiteNameFilter
+                    )
+                  : 0
+              }}
+            </h3>
+            <p>Unavailable</p>
+          </div>
+          <div class="icon">
+            <i class="fa fa-question-circle"></i>
+          </div>
+          <div class="small-box-footer" style="height: 22px">
+            <div style="display: inline-block; padding: 0"></div>
+            <!-- More info <i class="fas fa-arrow-circle-right"></i> -->
+          </div>
+        </div>
+      </div>
+      <!-- ./col -->
+    </div>
+    <!-- /.row -->
+  </div>
+  }
+  <!-- scroll top button -->
+  <app-scroll
+    [hidden]="!(showScroll$ | async)"
+    (scrollToTop)="scrollTop()"
+  ></app-scroll>
+  <!-- Search Bar -->
+  <item-search-bar
+    elementType="suites"
+    [(filterValue)]="suiteNameFilter"
+    [(sortingOrder)]="suiteSortingOrder"
+  ></item-search-bar>
+  <!-- Test Suites -->
+  <test-suites
+    [suites]="
+      suites()
         | itemFilterPipe: suiteNameFilter
         | sortingFilter: suiteSortingOrder
-    "></test-suites>
-  </section>
+    "
+    [hasActiveFilter]="!!suiteNameFilter || !!statusFilter()"
+  ></test-suites>
+
+  <!-- Bottom Breadcrumb Navigation -->
+  <div class="content-footer mt-4 py-3">
+    <div class="container-fluid">
+      <div class="row">
+        <div class="col-12">
+          <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item">
+                <a [routerLink]="['/dashboard']">
+                  <i class="fas fa-home"></i>
+                  <span>Home</span>
+                </a>
+              </li>
+              <li class="breadcrumb-item active">
+                <i class="fas fa-cogs"></i>
+                <span>Workflow</span>
+              </li>
+            </ol>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 }
