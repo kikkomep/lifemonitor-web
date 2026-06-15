@@ -1,6 +1,8 @@
 {
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
+  "navigationUrls": [],
+  "navigationRequestStrategy": "freshness",
   "assetGroups": [
     {
       "name": "app",
@@ -30,23 +32,31 @@
   ],
   "dataGroups": [
     {
-      "name": "api",
+      "name": "api-dynamic",
       "urls": [
         "/api/**",
-        "/error/**",
+        "/jobs/**",
         "/account/**",
         "/oauth2/**",
-        "/jobs/**",
-        "/socket.io/**",
-        "/github/**",
-        "/integrations/**",
-        "/openapi.*"
+        "/github/**"
       ],
       "cacheConfig": {
         "strategy": "freshness",
-        "maxSize": 1000,
-        "maxAge": "3d2h",
-        "timeout": "1s"
+        "maxSize": 200,
+        "maxAge": "10m",
+        "timeout": "5s"
+      },
+      "cacheQueryOptions": {
+        "ignoreSearch": false
+      }
+    },
+    {
+      "name": "api-static",
+      "urls": ["/openapi.*", "/integrations/**"],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 100,
+        "maxAge": "1d"
       },
       "cacheQueryOptions": {
         "ignoreSearch": false

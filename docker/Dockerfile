@@ -24,7 +24,7 @@ RUN ng build --configuration production
 ##############################################################
 # target stage: serve angular app through NGINX
 ##############################################################
-FROM crs4/lifemonitor-web:base
+FROM crs4/lifemonitor-web-base:1.31.9.1
 
 # comment user directive as master process is run as user in OpenShift anyhow
 # RUN sed -i.bak 's/^user/#user/' /etc/nginx/nginx.conf
