@@ -34,6 +34,7 @@ import { Observable, throwError } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { Logger, LoggerManager } from '../logging';
 import { AuthService } from '../services/auth.service';
+import { BackendStatusService } from '../services/backend-status.service';
 import { InputDialogService } from '../services/input-dialog.service';
 
 @Injectable()
@@ -45,18 +46,42 @@ export class HttpErrorInterceptor implements HttpInterceptor {
     private authService: AuthService,
     private router: Router,
     private toastr: ToastrService,
-    private inputDialogService: InputDialogService
+    private inputDialogService: InputDialogService,
+    private backendStatusService: BackendStatusService
   ) {}
 
   intercept(
     request: HttpRequest<any>,
     next: HttpHandler
   ): Observable<HttpEvent<any>> {
-    // return next.handle(request);
+    if (
+      this.backendStatusService.isBackendRequest(request.url) &&
+      this.backendStatusService.isUnavailable
+    ) {
+      this.logger.warn(
+        `Blocked request to ${request.url} because backend is unavailable`
+      );
+      return throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 503,
+            statusText: 'Backend unavailable (request blocked)',
+            url: request.url,
+          })
+      );
+    }
 
     return next.handle(request).pipe(
       catchError((error: HttpErrorResponse) => {
         this.logger.error('Error from error interceptor', error);
+
+        if (
+          this.backendStatusService.isBackendRequest(request.url) &&
+          this.backendStatusService.isUnreachableError(error)
+        ) {
+          this.backendStatusService.markUnavailable(error);
+          return throwError(() => error);
+        }
 
         // if error code is 401 and the server is the LifeMonitor back-end
         // then try to restart the authentication process
@@ -96,7 +121,7 @@ export class HttpErrorInterceptor implements HttpInterceptor {
 
         // show dialog for error message
         //this.errorDialogService.openDialog(error.message ?? JSON.stringify(error), error.status);
-        return throwError(error);
+        return throwError(() => error);
       }),
       finalize(() => {
         // hide loading spinner
