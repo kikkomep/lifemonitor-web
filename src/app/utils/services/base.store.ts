@@ -133,14 +133,15 @@ export abstract class BaseQueryStore<T> {
         return;
       }
 
-      // Add authentication headers
+      // Add authentication headers (token is null when using cookie-based auth)
+      const tokenValue = this.userCtx.token()?.token?.value;
       http_options = {
         ...http_options,
         withCredentials: true,
         headers: {
           ...(http_options?.headers ?? {}),
-          'X-User-ID': userId,
-          Authorization: `Bearer ${this.userCtx.token().token.value}`,
+          ...(userId ? { 'X-User-ID': userId } : {}),
+          ...(tokenValue ? { Authorization: `Bearer ${tokenValue}` } : {}),
         },
         page: http_options?.page ?? this.query().page,
         per_page: http_options?.per_page ?? this.query().per_page,
