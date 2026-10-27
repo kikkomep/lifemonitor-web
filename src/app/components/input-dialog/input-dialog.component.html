@@ -33,44 +33,54 @@ SOFTWARE.
       @if (title) {
       <div class="modal-header">
         <h5 class="modal-title" [innerHTML]="title"></h5>
-      </div>
-      }
-      <div class="modal-body">
         @if (enableClose) {
         <button type="button" class="close" (click)="hide()" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
+        }
+      </div>
+      }
+      <div class="modal-body">
+        @if (!title && enableClose) {
+        <button
+          type="button"
+          class="close close-floating"
+          (click)="hide()"
+          aria-label="Close"
+        >
+          <span aria-hidden="true">&times;</span>
+        </button>
         } @if (!iconImage) {
-        <div class="text-center p-5 text-primary">
-          <i class="{{ iconClass }} {{ iconClassSize }}"></i>
+        <div class="dialog-icon-wrapper text-primary">
+          <div class="dialog-icon-badge">
+            <i class="{{ iconClass }} {{ iconClassSize }}"></i>
+          </div>
         </div>
         } @if (iconImage) {
-        <div class="text-center p-5 text-primary">
+        <div class="dialog-icon-wrapper text-primary">
           <img [src]="iconImage" [width]="iconImageSize" />
         </div>
         }
 
-        <div class="text-center">
-          <h2 class="font-weight-light" [innerHTML]="question"></h2>
-          <h6 class="text-muted" [innerHTML]="description"></h6>
+        <div class="text-center px-3 pb-2">
+          <h2 class="dialog-question" [innerHTML]="question"></h2>
+          <p class="dialog-description" [innerHTML]="description"></p>
         </div>
       </div>
       @if (enableCancel || onConfirm) {
       <div class="modal-footer">
-        <div class="col-md-12 text-center p-2">
+        <div class="dialog-actions">
           @if (enableCancel) {
           <button
             type="button"
-            class="btn btn-secondary btn-lg m-1"
-            style="min-width: 180px"
+            class="btn btn-outline-secondary btn-lg dialog-btn"
             [innerHTML]="cancelText"
             (click)="cancel()"
           ></button>
           } @if (onConfirm) {
           <button
             type="button"
-            class="btn btn-primary btn-lg m-1"
-            style="min-width: 180px"
+            class="btn btn-primary btn-lg dialog-btn"
             (click)="confirm()"
             [innerHTML]="confirmText"
           ></button>
