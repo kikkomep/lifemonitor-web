@@ -12,7 +12,8 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm update -g npm && npm install -g @angular/cli@20.3.13 && npm ci --force --legacy-peer-deps
+RUN --mount=type=cache,target=/root/.npm \
+    npm update -g npm && npm install -g @angular/cli@20.3.13 && npm ci --force --legacy-peer-deps
 
 # Copy sources from a clone of the repository @ https://github.com/crs4/LifeMonitorWeb
 COPY  . .

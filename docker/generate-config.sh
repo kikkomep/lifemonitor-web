@@ -2,7 +2,7 @@
 set -eu
 
 OUTPUT_PATH="${CONFIG_OUTPUT:-/config/config.json}"
-API_BASE_URL="${LM_API_BASE_URL:-https://localhost/api}"
+API_BASE_URL="${LM_API_BASE_URL:-/api}"
 APP_DOMAIN="${LM_APP_DOMAIN:-localhost}"
 SOCKET_BASE_URL="${LM_SOCKET_BASE_URL:-https://localhost}"
 CLIENT_ID="${LM_CLIENT_ID:-}"

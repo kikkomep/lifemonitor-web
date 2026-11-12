@@ -5,7 +5,8 @@ FROM node:22-alpine AS builder
 
 RUN echo $(npm --version && node --version)
 
-RUN apk update && apk add bash
+RUN --mount=type=cache,target=/var/cache/apk \
+    apk update && apk add --cache-dir=/var/cache/apk bash
 
 # Set the working dir
 WORKDIR /app
@@ -14,7 +15,8 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm update -g npm && npm install -g @angular/cli@20.3.13 && npm ci --force --legacy-peer-deps
+RUN --mount=type=cache,target=/root/.npm \
+    npm update -g npm && npm install -g @angular/cli@20.3.13 && npm ci --force --legacy-peer-deps
 
 # Copy sources from a clone of the repository @ https://github.com/crs4/LifeMonitorWeb
 COPY  . .
