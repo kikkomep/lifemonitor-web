@@ -16,7 +16,7 @@ services:
     entrypoint: ["/bin/sh", "/usr/local/bin/generate-config.sh"]
     environment:
       - CONFIG_OUTPUT=/config/config.json
-      - LM_API_BASE_URL=${LM_API_BASE_URL:-https://localhost:8443/api}
+      - LM_API_BASE_URL=${LM_API_BASE_URL:-/api}
       - LM_APP_DOMAIN=${LM_APP_DOMAIN:-localhost}
       - LM_SOCKET_BASE_URL=${LM_SOCKET_BASE_URL:-https://localhost:8443}
       - LM_CLIENT_ID=${LM_CLIENT_ID:-}
@@ -42,13 +42,18 @@ services:
         condition: service_completed_successfully
     ports:
       - "4200:4200"
+    environment:
+      - NG_HOST=${NG_HOST:-0.0.0.0}
+      - NG_ALLOWED_HOSTS=${NG_ALLOWED_HOSTS:-localhost}
+      - VITE_HMR_HOST=${VITE_HMR_HOST:-localhost}
+      - NG_POLL=${NG_POLL:-}
     restart: "unless-stopped"
-    # entrypoint: /app/start.sh
-    entrypoint: /bin/sleep infinity
+    entrypoint: /app/start.sh
     networks:
       - life_monitor
     volumes:
       - "lifemonitor_certs:/app/certs:ro"
+      - "./proxy.conf.json:/app/proxy.conf.json:ro"
       - "./src:/app/src"
       - "./start.sh:/app/start.sh"
 
@@ -59,4 +64,5 @@ volumes:
 
 networks:
   life_monitor:
+    name: lifemonitor_network
     driver: bridge

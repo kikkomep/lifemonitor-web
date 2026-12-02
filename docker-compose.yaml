@@ -16,7 +16,7 @@ services:
     entrypoint: ["/bin/sh", "/usr/local/bin/generate-config.sh"]
     environment:
       - CONFIG_OUTPUT=/config/config.json
-      - LM_API_BASE_URL=${LM_API_BASE_URL:-https://localhost/api}
+      - LM_API_BASE_URL=${LM_API_BASE_URL:-/api}
       - LM_APP_DOMAIN=${LM_APP_DOMAIN:-localhost}
       - LM_SOCKET_BASE_URL=${LM_SOCKET_BASE_URL:-https://localhost}
       - LM_CLIENT_ID=${LM_CLIENT_ID:-}
@@ -58,4 +58,5 @@ volumes:
 
 networks:
   life_monitor:
+    name: lifemonitor_network
     driver: bridge
