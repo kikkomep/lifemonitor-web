@@ -29,34 +29,16 @@ metadata:
         app.kubernetes.io/managed-by: {{ .Release.Service }}
 data:
     app.conf: |-
-        # Set upstream server for the LifeMonitor Back-End
-        upstream api {
-            # fail_timeout=0 means we always retry an upstream even if it failed
-            # to return a good HTTP response
-            hash $binary_remote_addr consistent;
-            server api-backend:8000 fail_timeout=0;
-
-            keepalive 32;
-        }
-
-        upstream api-static {
-          # fail_timeout=0 means we always retry an upstream even if it failed
-          # to return a good HTTP response
-          hash $binary_remote_addr consistent;
-          server api-nginx:80 fail_timeout=0;
-
-          keepalive 32;
-        }
-
-        # Set upstream server for the LifeMonitor Back-End
-        upstream wss {
-            # fail_timeout=0 means we always retry an upstream even if it failed
-            # to return a good HTTP response
-            hash $binary_remote_addr consistent;
-            server api-wss:8001 fail_timeout=0;
-
-            keepalive 32;
-        }
+        {{- $ns := .Release.Namespace }}
+        {{- $apiHostRaw := .Values.backend.serviceHost | default "api-backend" }}
+        {{- $apiHost := ternary $apiHostRaw (printf "%s.%s.svc.cluster.local" $apiHostRaw $ns) (contains "." $apiHostRaw) }}
+        {{- $apiPort := .Values.backend.servicePort | default 8000 }}
+        {{- $nginxHostRaw := .Values.backend.nginxHost | default "api-nginx" }}
+        {{- $nginxHost := ternary $nginxHostRaw (printf "%s.%s.svc.cluster.local" $nginxHostRaw $ns) (contains "." $nginxHostRaw) }}
+        {{- $nginxPort := .Values.backend.nginxPort | default 80 }}
+        {{- $wssHostRaw := .Values.backend.wssHost | default "api-wss" }}
+        {{- $wssHost := ternary $wssHostRaw (printf "%s.%s.svc.cluster.local" $wssHostRaw $ns) (contains "." $wssHostRaw) }}
+        {{- $wssPort := .Values.backend.wssPort | default 8001 }}
 
         map $http_upgrade $connection_upgrade {
             default upgrade;
@@ -67,28 +49,14 @@ data:
         server {
             server_name {{ .Values.externalServerName }} {{ include "lifemonitor-web.name" . }}-metrics.default {{ include "lifemonitor-web.name" . }}-metrics.default.svc.cluster.local;
 
-            proxy_read_timeout 600;
-            proxy_connect_timeout 600;
-            proxy_send_timeout 600;
-
             listen 9090;
             client_max_body_size 4G;
-
-            # set the correct host(s) for your site
-            #server_name localhost;
             keepalive_timeout 60;
             etag on;
-
-            # ssl_certificate /nginx/certs/lm.crt;
-            # ssl_certificate_key /nginx/certs/lm.key;
-
-            # force HTTP traffic to HTTPS
-            # error_page  497 http://$host:4200$request_uri;
 
             # expose standard nginx metrics
             location = /metrics {
                 stub_status on;
-
                 access_log    off;
                 log_not_found off;
             }
@@ -96,25 +64,27 @@ data:
         {{- end -}}
 
         server {
-            server_name {{ .Values.externalServerName }} {{ include "lifemonitor-web.name" . }}-metrics.default {{ include "lifemonitor-web.name" . }}-metrics.default.svc.cluster.local;
+            server_name {{ .Values.externalServerName }} localhost _;
 
-            proxy_read_timeout 600;
-            proxy_connect_timeout 600;
-            proxy_send_timeout 600;
-
-            listen 4200;
+            listen 4200 default_server;
             client_max_body_size 4G;
-
-            # set the correct host(s) for your site
-            #server_name localhost;
             keepalive_timeout 60;
             etag on;
 
-            # ssl_certificate /nginx/certs/lm.crt;
-            # ssl_certificate_key /nginx/certs/lm.key;
+            # Kubernetes CoreDNS resolver for runtime upstream resolution
+            resolver kube-dns.kube-system.svc.cluster.local valid=30s ipv6=off;
 
-            # force HTTP traffic to HTTPS
-            error_page  497 http://$host:4200$request_uri;
+            proxy_redirect        off;
+            proxy_connect_timeout 600;
+            proxy_read_timeout    600;
+            proxy_send_timeout    600;
+
+            proxy_set_header Host             $http_host;
+            proxy_set_header X-Real-IP        $remote_addr;
+            proxy_set_header X-Forwarded-For  $proxy_add_x_forwarded_for;
+            proxy_set_header X-Scheme         $scheme;
+            proxy_set_header X-Requested-With $http_x_requested_with;
+            proxy_set_header Cookie           $http_cookie;
 
             # define error pages
             error_page 404 /error/404;
@@ -125,37 +95,15 @@ data:
 
             # location for error pages
             location ~ ^/error {
-                # rewrite request uri to point to the api
-                rewrite /error/(.*) /api/error/$1  break;
-
-                # disable redirects
-                proxy_redirect          off;
-
-                # rewrite headers
-                proxy_pass_header       Server;
-                proxy_set_header        X-Real-IP $http_x_forwarded_for;
-                proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header        X-Scheme $scheme;
-                proxy_set_header        Host $http_host;
-                proxy_set_header        Cookie $http_cookie;
-                proxy_set_header        X-Requested-With $http_x_requested_with;
-
-                # various proxy settings
-                proxy_connect_timeout   600;
-                proxy_read_timeout      600;
-                proxy_send_timeout      600;
-                #proxy_intercept_errors  on;
-
-                # set uppstream
-                proxy_pass              https://api;
-
-                # log errors using the extended format
+                set $api_backend "https://{{ $apiHost }}:{{ $apiPort }}";
+                rewrite /error/(.*) /api/error/$1 break;
+                proxy_pass_header Server;
+                proxy_pass        $api_backend;
                 access_log /var/log/nginx/http.error.log custom_format;
             }
 
             # disable standard nginx metrics
             location = /nginx-metrics {
-                # stub_status on;
                 deny all;
             }
 
@@ -165,110 +113,40 @@ data:
             }
 
             # wrap api
-            location ^~ /api/  {
-
-                rewrite /api/(.*) /$1  break;
-
-                proxy_redirect          off;
-
-                # set uppstream
-                proxy_pass              https://api/;
-
-                # rewrite headers
-                # proxy_pass_header     Server;
-
-                proxy_set_header        X-Real-IP $remote_addr;
-                proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header        X-Scheme $scheme;
-                proxy_set_header        Cookie $http_cookie;
-
-                # proxy_http_version    1.1;
-                # proxy_set_header      Upgrade $http_upgrade;
-                # proxy_set_header      Connection 'upgrade';
-                proxy_set_header        Host $host;
-
-                # various proxy settings
-                proxy_connect_timeout   600;
-                proxy_read_timeout      600;
-                proxy_send_timeout      600;
+            location ^~ /api/ {
+                set $api_backend "https://{{ $apiHost }}:{{ $apiPort }}";
+                rewrite ^/api/(.*)$ /$1 break;
+                proxy_pass $api_backend;
             }
 
             location ~ ^/(static|openapi.*) {
-              # disable redirects
-              proxy_redirect          off;
-
-              # set uppstream
-              proxy_pass              http://api-static;
-
-              # rewrite headers
-              # proxy_pass_header       Server;
-              proxy_set_header        X-Real-IP $remote_addr;
-              proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
-              proxy_set_header        X-Scheme $scheme;
-              proxy_set_header        Host $host;
-              proxy_set_header        Cookie $http_cookie;
-
-              # various proxy settings
-              proxy_connect_timeout   600;
-              proxy_read_timeout      600;
-              proxy_send_timeout      600;
-          }
+                set $api_static "http://{{ $nginxHost }}:{{ $nginxPort }}";
+                proxy_pass $api_static;
+            }
 
             location ~ ^/(account|oauth2|jobs|github|integrations) {
-                # disable redirects
-                proxy_redirect          off;
-
-                # set uppstream
-                proxy_pass              https://api;
-
-                # rewrite headers
-                # proxy_pass_header       Server;
-                proxy_set_header        X-Real-IP $remote_addr;
-                proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header        X-Scheme $scheme;
-                proxy_set_header        Host $host;
-                proxy_set_header        Cookie $http_cookie;
-
-                # various proxy settings
-                proxy_connect_timeout   600;
-                proxy_read_timeout      600;
-                proxy_send_timeout      600;
+                set $api_backend "https://{{ $apiHost }}:{{ $apiPort }}";
+                proxy_pass $api_backend;
             }
 
             location /socket.io/ {
-                proxy_pass              https://wss;
-                proxy_http_version      1.1;
-                # proxy_pass_header     Server;
-                proxy_set_header        X-Real-IP $remote_addr;
-                proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header        X-Scheme $scheme;
-                proxy_set_header        Upgrade $http_upgrade;
-                proxy_set_header        Connection $connection_upgrade;
-                proxy_set_header        Host $host;
-                proxy_set_header        Cookie $http_cookie;
+                set $api_wss "https://{{ $wssHost }}:{{ $wssPort }}";
+                proxy_pass         $api_wss;
+                proxy_http_version 1.1;
+                proxy_set_header   Upgrade    $http_upgrade;
+                proxy_set_header   Connection $connection_upgrade;
+                proxy_set_header   Host       $http_host;
+                proxy_set_header   X-Real-IP  $remote_addr;
+                proxy_set_header   X-Forwarded-For $proxy_add_x_forwarded_for;
+                proxy_set_header   X-Scheme   $scheme;
+                proxy_set_header   Cookie     $http_cookie;
             }
 
-
             location / {
-                # resolver 127.0.0.11 ipv6=off valid=30s;
-                proxy_redirect off;
-
-                proxy_set_header        X-Real-IP $remote_addr;
-                proxy_set_header        X-Forwarded-For $proxy_add_x_forwarded_for;
-                proxy_set_header        X-Scheme $scheme;
-                proxy_set_header        Host {{ .Values.externalServerName }};
-                #proxy_set_header        X-NginX-Proxy true;
-
-                proxy_connect_timeout   600;
-                proxy_read_timeout      600;
-                proxy_send_timeout      600;
-                #proxy_intercept_errors  on;
-
                 access_log off;
-
-                root   /app;
-                index  index.html index.htm;
-                try_files $uri $uri/ /index.html =404;
+                root       /app;
+                index      index.html index.htm;
+                try_files  $uri $uri/ /index.html =404;
             }
         }
 

@@ -26,7 +26,7 @@ replicaCount: 1
 
 image:
   repository: crs4/lifemonitor-web
-  tag: latest
+  tag: "0.20.2"
   pullPolicy: IfNotPresent
 
 nameOverride: ''
@@ -41,11 +41,17 @@ maintenanceMode:
 
 # Setting for the LifeMonitor Backend API
 backend:
-  apiUrl: ''
+  apiUrl: '/api'
   clientId: ''
+  serviceHost: api-backend
+  servicePort: 8000
+  nginxHost: api-nginx
+  nginxPort: 80
+  wssHost: api-wss
+  wssPort: 8001
 
 service:
-  type: NodePort
+  type: ClusterIP
   port: 80
 
 monitoring:
@@ -69,8 +75,8 @@ monitoring:
           cpu: 0.2
 
 ingress:
-  enabled: false
-  className: nginx
+  enabled: true
+  className: traefik
   annotations: {}
   # kubernetes.io/tls-acme: "true"
   # configures the backend service
