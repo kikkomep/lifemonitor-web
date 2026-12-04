@@ -9,11 +9,15 @@ on:
       - '*.*.*'
     paths-ignore:
       - 'k8s/**'
-      - '*.md'
+      - '**/*.md'
+      - 'LICENSE'
+      - '.gitignore'
   pull_request:
     paths-ignore:
       - 'k8s/**'
-      - '*.md'
+      - '**/*.md'
+      - 'LICENSE'
+      - '.gitignore'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
