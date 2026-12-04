@@ -31,7 +31,9 @@ import-images: ## Import local frontend Docker image into k3s containerd
 	@printf "$(done)\n"
 
 lint: ## Lint the frontend Helm chart
+	@printf "\n$(bold)Linting frontend Helm chart...$(reset)\n"
 	@helm lint $(CHART_DIR)
+	@printf "$(done)\n"
 
 template: ## Render Helm templates locally
 	@helm template $(RELEASE) $(CHART_DIR) \
@@ -76,7 +78,9 @@ deploy: ## Deploy or upgrade LifeMonitor Web on k8s (Ingress: app.lm.<node-ip>.n
 	@echo "Frontend Ingress URL: https://$(APP_HOST)/ (or http://$(APP_HOST)/)"
 
 undeploy: ## Uninstall the frontend Helm release
+	@printf "\n$(bold)Uninstalling $(RELEASE) from namespace $(NAMESPACE)...$(reset)\n"
 	@helm uninstall $(RELEASE) --namespace $(NAMESPACE) || true
+	@printf "$(done)\n"
 
 status: ## Show pods, services, and ingresses in $(NAMESPACE)
 	@kubectl -n $(NAMESPACE) get pods,svc,ingress
@@ -85,7 +89,7 @@ logs: ## Follow frontend pod logs
 	@kubectl -n $(NAMESPACE) logs -l app.kubernetes.io/instance=$(RELEASE) -f
 
 test: ## Verify frontend HTTP/HTTPS, config.json, and /api/health via Ingress
-	@echo "Testing Ingress host $(APP_HOST)..."
+	@printf "\n$(bold)Testing Ingress host $(APP_HOST)...$(reset)\n"
 	@curl --noproxy '*' -fI "http://$(APP_HOST)/"
 	@echo "--- config.json ---"
 	@curl --noproxy '*' -fs "http://$(APP_HOST)/assets/config.json"; echo ""
@@ -93,6 +97,7 @@ test: ## Verify frontend HTTP/HTTPS, config.json, and /api/health via Ingress
 	@curl --noproxy '*' -fs "http://$(APP_HOST)/api/health"; echo ""
 	@echo "--- /api/health (HTTPS) ---"
 	@curl --noproxy '*' -fks "https://$(APP_HOST)/api/health"; echo ""
+	@printf "$(done)\n"
 
 clean: undeploy ## Uninstall release (leaves shared namespace intact)
 	@printf "$(done)\n"
