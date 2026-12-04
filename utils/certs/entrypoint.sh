@@ -23,6 +23,13 @@ if [[ -z "${IP_ADDRESSES:-}" ]]; then
     IP_ADDRESSES="$(ip -oneline addr 2>/dev/null | sed -En 's/127\.0\.0\.1//;s/.*inet (addr:)?(([0-9]*\.){3}[0-9]*).*/\2/p;' | tr '\n' ',' | sed 's/,$//')"
 fi
 
+if [[ -n "${IP_ADDRESSES:-}" ]]; then
+    IFS=',' read -ra _ips <<< "${IP_ADDRESSES}"
+    for _ip in "${_ips[@]}"; do
+        [[ -n "${_ip}" ]] && DOMAINS="${DOMAINS},${_ip}.nip.io,*.${_ip}.nip.io,*.lm.${_ip}.nip.io"
+    done
+fi
+
 echo "Generating self-signed certificates with minica for domains: ${DOMAINS}"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "${tmp_dir}"' EXIT
