@@ -62,6 +62,10 @@ export function getTimeStamp(date?: Date): number {
 }
 
 async function getCache(cacheName: string): Promise<Cache | null> {
+  if (typeof caches === 'undefined') {
+    logger.debug(`Cache Storage API unavailable; skipping cache '${cacheName}'`);
+    return null;
+  }
   return caches
     .open(cacheName)
     .then((cache) => cache)
