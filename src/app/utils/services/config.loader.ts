@@ -39,14 +39,20 @@ export class AppConfigLoader {
   public onLoad: Observable<boolean> = this.subject.asObservable();
 
   public loadConfig(): Observable<object> {
+    if (environment.production) {
+      LoggerManager.setProductionMode();
+    } else {
+      LoggerManager.setDevelopmentMode();
+    }
+
     if (!('configFile' in environment)) {
       return of(this.config);
     }
 
-    console.warn('Trying to load configuration from server...');
+    this.logger.debug('Trying to load configuration from server...');
 
     const configUrl = environment['configFile'];
-    console.warn('Loading configuration from:', configUrl);
+    this.logger.debug('Loading configuration from:', configUrl);
 
     return from(
       fetch(configUrl)
@@ -104,15 +110,10 @@ export class AppConfigLoader {
         })
         .then((data) => {
           this.config = Object.assign({}, environment, data);
-          this.logger.info(
+          this.logger.debug(
             'Configuration successfully loaded from ' + configUrl,
             this.config
           );
-          if (environment.production) {
-            LoggerManager.setProductionMode();
-          } else {
-            LoggerManager.setDevelopmentMode();
-          }
 
           this.subject.next(true);
           return this.config;

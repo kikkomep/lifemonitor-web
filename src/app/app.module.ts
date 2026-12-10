@@ -129,7 +129,7 @@ export function initConfigService(
     return firstValueFrom(
       appConfig.loadConfig().pipe(
         map(async (data: any) => {
-          console.warn('Configuration loaded', data);
+          logger.debug('Configuration loaded', data);
           Object.assign(cookieConfig, defaultCookieConfig);
           cookieConfig.cookie.domain = data.appDomain;
           cookieConfig.content.policyLink = appConfig.privacyPolicyUrl;
