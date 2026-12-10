@@ -40,9 +40,10 @@ import { AppService } from 'src/app/utils/services/app.service';
 import { InputDialogService } from 'src/app/utils/services/input-dialog.service';
 
 @Component({
-  selector: 'app-notifications-dropdown-menu',
-  templateUrl: './notifications-dropdown-menu.component.html',
-  styleUrls: ['./notifications-dropdown-menu.component.scss'],
+    selector: 'app-notifications-dropdown-menu',
+    templateUrl: './notifications-dropdown-menu.component.html',
+    styleUrls: ['./notifications-dropdown-menu.component.scss'],
+    standalone: false
 })
 export class NotificationsDropdownMenuComponent implements OnInit {
   @ViewChild('dropdownMenu', { static: false }) dropdownMenu: any;
@@ -135,8 +136,8 @@ export class NotificationsDropdownMenuComponent implements OnInit {
       if (
         n.data &&
         'build' in n.data &&
-        'suite' in n.data['build'] &&
-        'workflow' in n.data['build']
+        'suite' in (n.data['build'] as object) &&
+        'workflow' in (n.data['build'] as object)
       ) {
         suite = this.appService.findTestSuite(
           n.data['build']['suite']['uuid'],

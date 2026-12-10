@@ -30,9 +30,9 @@ metadata:
 data:
   config.json : |-
     {
-        "apiBaseUrl": "https://{{ .Values.externalServerName }}/api",
+        "apiBaseUrl": "{{ .Values.backend.apiUrl | default (printf "https://%s/api" .Values.externalServerName) }}",
         "appDomain": "{{ .Values.externalServerName }}",
-        "socketBaseUrl": "https://{{ .Values.externalServerName }}"
+        "socketBaseUrl": "{{ .Values.backend.socketUrl | default (printf "https://%s" .Values.externalServerName) }}"
         {{- if .Values.backend.clientId }}, "clientId": "{{ .Values.backend.clientId }}"{{ end }}
         {{- if .Values.maintenanceMode.enabled }}, "maintenanceMode": "true"{{ end }}
         {{- if .Values.maintenanceMode.message }}, "maintenanceMessage":"{{.Values.maintenanceMode.message}}"{{ end }}

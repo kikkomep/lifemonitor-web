@@ -1,0 +1,269 @@
+:host {
+  display: block;
+}
+
+.builds-chart-container {
+  margin-top: 16px;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+}
+
+.chart-header {
+  margin-bottom: 12px;
+  text-align: center;
+
+  .chart-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #034545;
+    font-family: inherit;
+  }
+}
+
+.chart-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.y-axis-label {
+  font-size: 10px;
+  font-weight: bold;
+  color: #034545;
+  text-align: right;
+  margin-bottom: 4px;
+}
+
+.chart-area {
+  position: relative;
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px 0;
+}
+
+// Grid lines
+.grid-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+
+  .grid-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: rgba(0, 0, 0, 0.05);
+  }
+}
+
+// Reference lines (min, avg, max)
+.ref-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+
+  .ref-label {
+    position: absolute;
+    right: 0;
+    top: -8px;
+    font-size: 8px;
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-weight: bold;
+  }
+
+  &.min-line {
+    background: rgba(147, 255, 51, 0.6);
+    border-top: 1px dashed rgba(147, 255, 51, 1);
+
+    .ref-label {
+      background: rgba(147, 255, 51, 0.2);
+      color: #5cb85c;
+    }
+  }
+
+  &.avg-line {
+    background: rgba(23, 162, 184, 0.6);
+    border-top: 1px dashed rgba(23, 162, 184, 1);
+
+    .ref-label {
+      background: rgba(23, 162, 184, 0.2);
+      color: #17a2b8;
+    }
+  }
+
+  &.max-line {
+    background: rgba(232, 62, 140, 0.6);
+    border-top: 1px dashed rgba(232, 62, 140, 1);
+
+    .ref-label {
+      background: rgba(232, 62, 140, 0.2);
+      color: #e83e8c;
+    }
+  }
+}
+
+// Bars container
+.bars-container {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  flex: 1;
+  height: 100%;
+  padding: 0 8px;
+  z-index: 1;
+}
+
+.bar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  max-width: 40px;
+  cursor: pointer;
+  transition: transform 0.2s;
+
+  &:hover {
+    transform: scale(1.05);
+
+    .bar {
+      opacity: 0.9;
+    }
+  }
+}
+
+.bar {
+  width: 100%;
+  min-height: 4px;
+  border-radius: 2px 2px 0 0;
+  transition: opacity 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.bar-label {
+  font-size: 8px;
+  color: #6c757d;
+  margin-top: 4px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  transform: rotate(-45deg);
+  transform-origin: top center;
+}
+
+// X-axis
+.x-axis {
+  display: flex;
+  justify-content: space-around;
+  padding: 4px 8px;
+  border-top: 1px solid #dee2e6;
+  margin-top: 16px;
+
+  .x-label {
+    font-size: 9px;
+    color: #adb5bd;
+    flex: 1;
+    text-align: center;
+    max-width: 40px;
+  }
+}
+
+// Legend
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #dee2e6;
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: #495057;
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+  }
+}
+
+// Stats summary
+.stats-summary {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #dee2e6;
+
+  .stat-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+
+    .stat-label {
+      color: #6c757d;
+      font-weight: 500;
+    }
+
+    .stat-value {
+      color: #495057;
+      font-weight: 600;
+      font-family: 'SFMono-Regular', monospace;
+    }
+  }
+}
+
+// No data state
+.no-data {
+  text-align: center;
+  padding: 20px;
+  color: #adb5bd;
+  font-size: 12px;
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .chart-area {
+    height: 120px;
+  }
+
+  .bar-wrapper {
+    max-width: 30px;
+  }
+
+  .bar-label {
+    font-size: 7px;
+  }
+
+  .chart-legend {
+    gap: 6px;
+
+    .legend-item {
+      font-size: 9px;
+    }
+  }
+
+  .stats-summary {
+    .stat-item {
+      font-size: 10px;
+    }
+  }
+}

@@ -15,12 +15,13 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular-devkit/build-angular:browser",
+          "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/lifemonitor",
+            "outputPath": {
+              "base": "dist/lifemonitor"
+            },
             "index": "src/index.html",
-            "main": "src/main.ts",
-            "polyfills": "src/polyfills.ts",
+            "polyfills": ["src/polyfills.ts", "@angular/localize/init"],
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
@@ -40,10 +41,10 @@
             ],
             "scripts": [
               "./node_modules/jquery/dist/jquery.min.js",
-              "./node_modules/popper.js/dist/umd/popper.min.js",
+              "./node_modules/@popperjs/core/dist/umd/popper.min.js",
               "./node_modules/bootstrap/dist/js/bootstrap.min.js",
               "./node_modules/bootstrap-select/dist/js/bootstrap-select.min.js",
-              "./node_modules/datatables.net/js/jquery.dataTables.min.js",
+              "./node_modules/datatables.net/js/dataTables.min.js",
               "./node_modules/datatables.net-bs4/js/dataTables.bootstrap4.min.js",
               "./node_modules/datatables.net-responsive/js/dataTables.responsive.min.js",
               "./node_modules/datatables.net-buttons/js/dataTables.buttons.min.js",
@@ -55,20 +56,20 @@
               "./node_modules/swiped-events/dist/swiped-events.min.js",
               "./node_modules/cookieconsent/build/cookieconsent.min.js"
             ],
-            "vendorChunk": true,
             "extractLicenses": false,
-            "buildOptimizer": false,
             "sourceMap": true,
             "optimization": false,
             "namedChunks": true,
             "webWorkerTsConfig": "tsconfig.worker.json",
-            "serviceWorker": true,
-            "ngswConfigPath": "ngsw-config.json",
+            "serviceWorker": "ngsw-config.json",
             "allowedCommonJsDependencies": [
               "deep-equal",
               "crypto-js",
-              "chart.js"
-            ]
+              "chart.js",
+              "bs-stepper",
+              "@bity/oauth2-auth-code-pkce"
+            ],
+            "browser": "src/main.ts"
           },
           "configurations": {
             "production": {
@@ -78,30 +79,33 @@
                   "with": "src/environments/environment.prod.ts"
                 }
               ],
-              "optimization": true,
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              },
               "outputHashing": "all",
               "sourceMap": false,
               "namedChunks": false,
               "extractLicenses": true,
-              "vendorChunk": false,
-              "buildOptimizer": true,
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "2mb",
-                  "maximumError": "5mb"
+                  "maximumWarning": "4.5mb",
+                  "maximumError": "6mb"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "6kb",
-                  "maximumError": "12kb"
+                  "maximumWarning": "50kb",
+                  "maximumError": "70kb"
                 }
               ]
             },
             "development": {
-              "buildOptimizer": false,
               "optimization": false,
-              "vendorChunk": true,
               "extractLicenses": false,
               "sourceMap": true,
               "namedChunks": true
@@ -112,14 +116,14 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "lifemonitor:build"
+            "buildTarget": "lifemonitor:build"
           },
           "configurations": {
             "production": {
-              "browserTarget": "lifemonitor:build:production"
+              "buildTarget": "lifemonitor:build:production"
             },
             "development": {
-              "browserTarget": "lifemonitor:build:development"
+              "buildTarget": "lifemonitor:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -127,7 +131,7 @@
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "lifemonitor:build"
+            "buildTarget": "lifemonitor:build"
           }
         },
         "test": {
@@ -176,8 +180,33 @@
       }
     }
   },
-  "defaultProject": "lifemonitor",
   "cli": {
     "analytics": "43a7ce40-5fb9-4a0d-8b40-b48fc0426e9d"
+  },
+  "schematics": {
+    "@schematics/angular:component": {
+      "type": "component"
+    },
+    "@schematics/angular:directive": {
+      "type": "directive"
+    },
+    "@schematics/angular:service": {
+      "type": "service"
+    },
+    "@schematics/angular:guard": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:interceptor": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:module": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:pipe": {
+      "typeSeparator": "."
+    },
+    "@schematics/angular:resolver": {
+      "typeSeparator": "."
+    }
   }
 }

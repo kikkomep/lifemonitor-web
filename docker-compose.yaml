@@ -1,0 +1,62 @@
+services:
+  certs-init:
+    build:
+      context: utils/certs
+      dockerfile: Dockerfile
+    environment:
+      - CERT_DOMAINS=${CERT_DOMAINS:-}
+      - EXTRA_DOMAINS=${EXTRA_DOMAINS:-}
+      - IP_ADDRESSES=${IP_ADDRESSES:-}
+    volumes:
+      - "lifemonitor_certs:/certs"
+    restart: "no"
+
+  config-init:
+    image: alpine:3.20
+    entrypoint: ["/bin/sh", "/usr/local/bin/generate-config.sh"]
+    environment:
+      - CONFIG_OUTPUT=/config/config.json
+      - LM_API_BASE_URL=${LM_API_BASE_URL:-/api}
+      - LM_APP_DOMAIN=${LM_APP_DOMAIN:-localhost}
+      - LM_SOCKET_BASE_URL=${LM_SOCKET_BASE_URL:-https://localhost}
+      - LM_CLIENT_ID=${LM_CLIENT_ID:-}
+      - LM_MAINTENANCE_MODE=${LM_MAINTENANCE_MODE:-}
+      - LM_MAINTENANCE_MESSAGE=${LM_MAINTENANCE_MESSAGE:-}
+    volumes:
+      - "./docker/generate-config.sh:/usr/local/bin/generate-config.sh:ro"
+      - "app_config:/config"
+    restart: "no"
+
+  app:
+    # Default tag assigned by Compose when 'image' is omitted: lifemonitor-web-app:latest
+    # Uncomment below to tag the built image explicitly:
+    # image: crs4/lifemonitor-web:latest
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    depends_on:
+      certs-init:
+        condition: service_completed_successfully
+      config-init:
+        condition: service_completed_successfully
+    ports:
+      - "4200:4200"
+    restart: "unless-stopped"
+    networks:
+      - life_monitor
+    volumes:
+      - "app_config:/etc/lifemonitor:ro"
+      - "lifemonitor_certs:/nginx/certs:ro"
+      - "./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
+
+volumes:
+  # Shared with the sibling 'lifemonitor' repo when present; populated by certs-init otherwise.
+  lifemonitor_certs:
+    name: lifemonitor_certs
+  app_config:
+
+networks:
+  life_monitor:
+    name: lifemonitor_network
+    driver: bridge

@@ -26,23 +26,36 @@ import { Suite } from './suite.models';
 import { TestBuild } from './testBuild.models';
 
 export class TestInstance extends StatusStatsItem {
-  public uuid: string;
-  public name: string;
-  public roc_instance: string;
-  private _service: TestingService;
-  private _latest: StatusStatsItem[];
-  private links: [];
+  public uuid!: string;
+  public name!: string;
+  public roc_instance!: string;
+  private _service: TestingService = new TestingService();
+  private _latest: StatusStatsItem[] = [];
+  private links: Record<string, any> = {};
 
-  constructor(public suite: Suite, rawData: Object) {
+  constructor(public suite: Suite, rawData: any) {
     super(rawData);
-    if (rawData)
+    if (rawData) {
       this.setNameFromProperty(rawData, 'name', rawData['roc_instance']);
+      // Map links from rawData
+      this.links = rawData['links'] || {};
+      // Map service from rawData
+      if (rawData['service']) {
+        this.service = rawData['service'];
+      }
+    }
   }
 
-  public update(rawData: Object) {
+  public update(rawData: any) {
     if (rawData) {
       super.update(rawData);
       this.setNameFromProperty(rawData, 'name', rawData['roc_instance']);
+      // Update links from rawData
+      this.links = rawData['links'] || {};
+      // Update service from rawData
+      if (rawData['service']) {
+        this.service = rawData['service'];
+      }
     }
   }
 
@@ -82,7 +95,7 @@ export class TestInstance extends StatusStatsItem {
           latestBuilds.push(new TestBuild(this, b));
         }
         this._latest = latestBuilds.sort((a, b) =>
-          a.timestamp >= b.timestamp ? 1 : -1
+          a.timestamp <= b.timestamp ? 1 : -1
         );
       } catch (e) {
         this.logger.warn('Unable to load last builds');

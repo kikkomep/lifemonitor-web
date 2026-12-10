@@ -71,7 +71,7 @@ export class AuthOAuth2Service extends AuthBaseService implements IAuthService {
         redirectUrl: window.location.origin + '/login?callback',
         onAccessTokenExpiry(refreshAccessToken) {
           this.logger.debug('Expired! Access token needs to be renewed.');
-          this.logger.warn(
+          this.logger.debug(
             'We will try to get a new access token via grant code or refresh token.'
           );
           return refreshAccessToken();
@@ -93,7 +93,9 @@ export class AuthOAuth2Service extends AuthBaseService implements IAuthService {
   // Redirect to auth server and return back to the app
   public async authorize(): Promise<boolean> {
     this.logger.debug('Getting authorization code...');
-    await this.oauth.fetchAuthorizationCode();
+    await this.oauth.fetchAuthorizationCode({
+      confirm: "true"
+    });
     return false;
   }
 
@@ -190,7 +192,7 @@ export class AuthOAuth2Service extends AuthBaseService implements IAuthService {
       return null;
     }
     const token = JSON.parse(oauthState);
-    this.logger.log('Fetched Token: ', token);
+    this.logger.debug('Fetched Token: ', token);
     if (!token || !('accessToken' in token)) {
       this.logger.debug('No access token found');
       return null;

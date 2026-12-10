@@ -21,10 +21,11 @@ SOFTWARE.
 */
 
 import { Pipe, PipeTransform } from '@angular/core';
-import { Workflow } from 'src/app/models/workflow.model';
+import { Workflow } from 'src/app/models/_workflow.model';
 
 @Pipe({
-  name: 'workflowOrderBy',
+    name: 'workflowOrderBy',
+    standalone: false
 })
 export class WorkflowOrderByPipe implements PipeTransform {
   private LATEST_VERSION_KEY = '__latest_version__';

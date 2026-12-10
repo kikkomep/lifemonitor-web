@@ -37,7 +37,7 @@ import { ToastrService } from 'ngx-toastr';
 import { MouseClickHandler } from 'src/app/models/common.models';
 import { TestBuild } from 'src/app/models/testBuild.models';
 import { TestInstance } from 'src/app/models/testInstance.models';
-import { WorkflowVersion } from 'src/app/models/workflow.model';
+import { WorkflowVersion } from 'src/app/models/_workflow.model';
 import { Logger, LoggerManager } from 'src/app/utils/logging';
 import { AppService } from 'src/app/utils/services/app.service';
 
@@ -49,10 +49,12 @@ const minWidthForListLayout: number = 768;
   selector: 'test-instances',
   templateUrl: './test-instances.component.html',
   styleUrls: ['./test-instances.component.scss'],
+  standalone: false,
 })
 export class TestInstancesComponent implements OnInit, OnChanges {
   @Input() workflow: WorkflowVersion;
   @Input() testInstances: TestInstance[];
+  @Input() hasActiveFilter: boolean = false;
   @Output() suiteSelected = new EventEmitter<TestInstance>();
 
   @ViewChild('instancesDataView')
@@ -106,10 +108,10 @@ export class TestInstancesComponent implements OnInit, OnChanges {
 
   public selectTestBuild(testBuild: TestBuild) {
     this.logger.debug('TestBuild', testBuild);
-    if (testBuild) {
+    if (testBuild && testBuild.htmlLink) {
       this.logger.debug('Test Build selected', testBuild);
       // this.suiteSelected.emit(testBuild);
-      window.open(testBuild.externalLink as string, '_blank');
+      window.open(testBuild.htmlLink as string, '_blank');
       this.appService.selectWorkflowVersion(
         testBuild.testInstance.suite.workflow.uuid
       );
@@ -223,7 +225,163 @@ export class TestInstancesComponent implements OnInit, OnChanges {
 
   public showTestInstanceDetails(instance: TestInstance) {
     this.clickHandler.click(() => {
-      window.open(instance.externalLink, '_blank');
+      if (instance.externalLink) {
+        window.open(instance.externalLink as string, '_blank');
+      }
     });
+  }
+
+  // Toggle copy menu visibility
+  public toggleCopyMenu(instance: TestInstance, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    // Close other open menus
+    if (this.testInstances) {
+      this.testInstances.forEach((i) => {
+        if (i !== instance) {
+          i['showCopyMenu'] = false;
+          i['showUrlMenu'] = false;
+        }
+      });
+    }
+    instance['showCopyMenu'] = !instance['showCopyMenu'];
+    instance['showUrlMenu'] = false;
+    // Force change detection
+    this.cdr.detectChanges();
+  }
+
+  // Toggle URL menu visibility
+  public toggleUrlMenu(instance: TestInstance, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    // Close other open menus
+    if (this.testInstances) {
+      this.testInstances.forEach((i) => {
+        if (i !== instance) {
+          i['showUrlMenu'] = false;
+          i['showCopyMenu'] = false;
+        }
+      });
+    }
+    instance['showUrlMenu'] = !instance['showUrlMenu'];
+    instance['showCopyMenu'] = false;
+    // Force change detection
+    this.cdr.detectChanges();
+  }
+
+  // Open URL in new tab
+  public openUrl(instance: TestInstance, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    if (instance.externalLink) {
+      window.open(instance.externalLink as string, '_blank');
+    }
+    // Close menu
+    if (this.testInstances) {
+      this.testInstances.forEach((i) => (i['showUrlMenu'] = false));
+    }
+  }
+
+  // Copy text to clipboard
+  public copyToClipboard(
+    text: string,
+    label: string,
+    event?: Event,
+    instance?: TestInstance
+  ) {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+    // Se abbiamo l'istanza esplicita, usiamo i suoi dati
+    let textToCopy: string;
+    if (instance) {
+      if (label === 'UUID') {
+        textToCopy = instance.uuid;
+      } else if (label === 'URL') {
+        textToCopy = instance.externalLink || '';
+      } else {
+        textToCopy = instance.name;
+      }
+    } else {
+      textToCopy = text;
+    }
+
+    // Try modern clipboard API first
+    const copyText = String(textToCopy);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(copyText)
+        .then(() => {
+          this.toast.success(`${label} copied to clipboard!`, '', {
+            timeOut: 2000,
+          });
+        })
+        .catch(() => {
+          this.fallbackCopyTextToClipboard(copyText, label);
+        });
+    } else {
+      // Fallback for browsers without clipboard API
+      this.fallbackCopyTextToClipboard(copyText, label);
+    }
+    // Close menu
+    if (this.testInstances) {
+      this.testInstances.forEach((i) => (i['showCopyMenu'] = false));
+    }
+  }
+
+  // Fallback copy method using execCommand
+  private fallbackCopyTextToClipboard(text: string, label: string): void {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-9999px';
+    textArea.style.top = '0';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+
+    try {
+      const successful = document.execCommand('copy');
+      if (successful) {
+        this.toast.success(`${label} copied to clipboard!`, '', {
+          timeOut: 2000,
+        });
+      } else {
+        this.toast.error('Failed to copy', '', { timeOut: 2000 });
+      }
+    } catch (err) {
+      this.toast.error('Failed to copy', '', { timeOut: 2000 });
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+
+  // Copy instance link to clipboard
+  public copyInstanceLink(instance: TestInstance, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+    }
+    const url = instance.externalLink || `${window.location.origin}/suite`;
+    navigator.clipboard
+      .writeText(url)
+      .then(() => {
+        this.toast.success('Link copied to clipboard!', '', {
+          timeOut: 2000,
+        });
+      })
+      .catch(() => {
+        this.toast.error('Failed to copy link', '', { timeOut: 2000 });
+      });
+    // Close menu
+    if (this.testInstances) {
+      this.testInstances.forEach((i) => (i['showCopyMenu'] = false));
+    }
   }
 }

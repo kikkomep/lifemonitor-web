@@ -21,7 +21,7 @@ SOFTWARE.
 */
 
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, Signal } from '@angular/core';
 import { CookieService } from 'ngx-cookie-service';
 import { Observable } from 'rxjs';
 import { User } from 'src/app/models/user.modes';
@@ -38,6 +38,10 @@ export class AuthService implements IAuthService {
   // Set reference to currently running auth instance
   protected _currentAuthInstance: IAuthService = null;
 
+  // currentUser: Signal<User | null> = this.currentAuthInstance.currentUser;
+  // isUserAuthenticated: Signal<boolean> = this.currentAuthInstance
+  //   .isUserAuthenticated;
+
   // initialize logger
   private logger: Logger = LoggerManager.create('AuthService');
 
@@ -45,7 +49,7 @@ export class AuthService implements IAuthService {
     private config: AppConfigService,
     private httpClient: HttpClient,
     private cookieService: CookieService
-  ) {}
+  ) { }
 
   get currentAuthInstance(): IAuthService {
     if (this._currentAuthInstance === null) {

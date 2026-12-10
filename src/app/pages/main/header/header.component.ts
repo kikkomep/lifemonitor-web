@@ -22,36 +22,48 @@ SOFTWARE.
 
 import {
   Component,
+  computed,
   EventEmitter,
   OnInit,
   Output,
   ViewChild,
 } from '@angular/core';
-import { FormControl, FormGroup } from '@angular/forms';
+import { UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { AppService } from 'src/app/utils/services/app.service';
 
 import { UserDropdownMenuComponent } from './user-dropdown-menu/user-dropdown-menu.component';
 import { Router } from '@angular/router';
 import { AppConfigService } from 'src/app/utils/services/config.service';
+import { AppxService } from 'src/app/utils/services/appx.service';
+import { UserContextService } from 'src/app/utils/services/userctx.service';
 
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
+  standalone: false,
 })
 export class HeaderComponent implements OnInit {
   @ViewChild('userDropdownMenu') dropdownMenu: UserDropdownMenuComponent;
   @Output() toggleMenuSidebar: EventEmitter<any> = new EventEmitter<any>();
 
-  public searchForm: FormGroup;
+  public searchForm: UntypedFormGroup;
 
-  constructor(private router: Router,
+  // Computed selectors for user and maintenance mode
+  readonly isUserLogged$ = computed(() => this.userCtx.isUserLogged());
+  // readonly maintenanceMode$ = this.appConfig.maintenanceMode$();
+
+  constructor(
+    private router: Router,
     private appService: AppService,
-    private appConfig: AppConfigService) { }
+    private appConfig: AppConfigService,
+    private appxService: AppxService,
+    private userCtx: UserContextService
+  ) {}
 
   ngOnInit() {
-    this.searchForm = new FormGroup({
-      search: new FormControl(null),
+    this.searchForm = new UntypedFormGroup({
+      search: new UntypedFormControl(null),
     });
   }
 

@@ -23,6 +23,9 @@ speed-measure-plugin*.json
 .settings/
 *.sublime-workspace
 
+.angular
+.node-version
+
 # IDE - VSCode
 .vscode/*
 !.vscode/settings.json
@@ -44,3 +47,9 @@ testem.log
 # System Files
 .DS_Store
 Thumbs.db
+
+# Snyk Security Extension - AI Rules (auto-generated)
+.github/instructions/snyk_rules.instructions.md
+
+# Runtime-generated config for dev
+/src/assets/config.json

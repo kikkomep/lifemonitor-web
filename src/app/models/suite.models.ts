@@ -27,21 +27,23 @@ import {
   StatusStatsItem,
 } from './stats.model';
 import { WorkflowVersion } from './workflow.model';
+import { WorkflowVersionDetails } from '../services/workflow.model';
 
 export class Suite extends AggregatedStatusStatsItem {
-  public roc_suite: string;
-  public instances: InstanceStats;
-  public status: Status;
-  public definition: { test_engine: { type: string; version: string } };
+  public roc_suite!: string;
+  public instances!: InstanceStats;
+  public status!: Status;
+  public definition!: { test_engine: { type: string; version: string } };
 
-  private _latest: StatusStatsItem[] = null;
+  private _latest: StatusStatsItem[] | null = null;
 
-  constructor(public workflow: WorkflowVersion, rawData: object) {
+  // Support both legacy WorkflowVersion and new WorkflowVersionDetails
+  constructor(public workflow: any, rawData: any) {
     super(rawData);
     this.setNameFromProperty(rawData, 'name', rawData['roc_suite']);
   }
 
-  public update(rawData: Object) {
+  public update(rawData: any) {
     if (rawData) {
       super.update(rawData);
       this.setNameFromProperty(rawData, 'name', rawData['roc_suite']);
@@ -49,11 +51,19 @@ export class Suite extends AggregatedStatusStatsItem {
   }
 
   public asUrlParam() {
-    return Suite.getUrlParam(
-      this.workflow.uuid,
-      this.workflow.version['version'],
-      this.uuid
-    );
+    let version = '';
+    if (this.workflow.version) {
+      if (typeof this.workflow.version === 'string') {
+        version = this.workflow.version;
+      } else if (
+        typeof this.workflow.version === 'object' &&
+        this.workflow.version !== null
+      ) {
+        // Handle both legacy {version: string} and new structure
+        version = (this.workflow.version as any).version || '';
+      }
+    }
+    return Suite.getUrlParam(this.workflow.uuid, version, this.uuid);
   }
 
   public static getUrlParam(
@@ -80,16 +90,20 @@ export class Suite extends AggregatedStatusStatsItem {
     if (!this._latest) {
       try {
         let latestBuilds: StatusStatsItem[] = [];
-        for (let inst of this.instances.all) {
-          for (let b of inst.latestBuilds) {
-            latestBuilds.push(b);
+        if (this.instances && this.instances.all) {
+          for (let inst of this.instances.all) {
+            if (inst.latestBuilds) {
+              for (let b of inst.latestBuilds) {
+                latestBuilds.push(b);
+              }
+            }
           }
         }
         this._latest = latestBuilds.sort((a, b) =>
-          a.timestamp >= b.timestamp ? 1 : -1
+          a.timestamp <= b.timestamp ? 1 : -1
         );
       } catch (e) {
-        this.logger.warn('Unable to load last builds');
+        this.logger.debug('Unable to load last builds');
         this._latest = [];
       }
     }
@@ -102,11 +116,11 @@ export class Suite extends AggregatedStatusStatsItem {
     return 'unknown';
   }
 
-  public get engineIcon(): string {
+  public get engineIcon(): string | null {
     let engine_logo_base_path = '/assets/img/logo/engines/';
     if (this.engineType === 'planemo') {
       return engine_logo_base_path + 'planemo.png';
     }
-    return '';
+    return null;
   }
 }

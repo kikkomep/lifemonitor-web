@@ -1,0 +1,153 @@
+<div class="suite-stats" *ngIf="getStats() as stats">
+  <button class="stats-toggle-btn" (click)="toggle()" type="button">
+    <span class="stats-icon">📊</span>
+    <span class="stats-label">Test Suites</span>
+    <span class="stats-summary-compact" *ngIf="isCollapsed()">
+      <span class="compact-dot" [style.color]="getStatusColor('passing')"
+        >●</span
+      >
+      {{ stats.passing }}
+      <span class="compact-dot" [style.color]="getStatusColor('somePassing')"
+        >●</span
+      >
+      {{ stats.somePassing }}
+      <span class="compact-dot" [style.color]="getStatusColor('failing')"
+        >●</span
+      >
+      {{ stats.failing }}
+      <span class="compact-dot" [style.color]="getStatusColor('unknown')"
+        >●</span
+      >
+      {{ stats.unknown }}
+    </span>
+    <span class="toggle-icon">{{ getToggleIcon() }}</span>
+  </button>
+
+  
+  <!-- Expanded Stats View -->
+  <div class="stats-content" *ngIf="!isCollapsed()">
+    <div class="stats-bars">
+      <div class="stat-bar-item" *ngIf="stats.passing > 0">
+        <div class="stat-label">
+          <span
+            class="stat-dot"
+            [style.background-color]="getStatusColor('passing')"
+          ></span>
+          Passing
+        </div>
+        <div class="stat-bar-container">
+          <div
+            class="stat-bar"
+            [style.width.%]="stats.passingPercent"
+            [style.background-color]="getStatusColor('passing')"
+          ></div>
+        </div>
+        <div class="stat-value">
+          {{ stats.passing }} ({{ stats.passingPercent }}%)
+        </div>
+      </div>
+
+      <div class="stat-bar-item" *ngIf="stats.somePassing > 0">
+        <div class="stat-label">
+          <span
+            class="stat-dot"
+            [style.background-color]="getStatusColor('somePassing')"
+          ></span>
+          Some Passing
+        </div>
+        <div class="stat-bar-container">
+          <div
+            class="stat-bar"
+            [style.width.%]="stats.somePassingPercent"
+            [style.background-color]="getStatusColor('somePassing')"
+          ></div>
+        </div>
+        <div class="stat-value">
+          {{ stats.somePassing }} ({{ stats.somePassingPercent }}%)
+        </div>
+      </div>
+
+      <div class="stat-bar-item" *ngIf="stats.failing > 0">
+        <div class="stat-label">
+          <span
+            class="stat-dot"
+            [style.background-color]="getStatusColor('failing')"
+          ></span>
+          Failing
+        </div>
+        <div class="stat-bar-container">
+          <div
+            class="stat-bar"
+            [style.width.%]="stats.failingPercent"
+            [style.background-color]="getStatusColor('failing')"
+          ></div>
+        </div>
+        <div class="stat-value">
+          {{ stats.failing }} ({{ stats.failingPercent }}%)
+        </div>
+      </div>
+
+      <div class="stat-bar-item" *ngIf="stats.unknown > 0">
+        <div class="stat-label">
+          <span
+            class="stat-dot"
+            [style.background-color]="getStatusColor('unknown')"
+          ></span>
+          Unknown
+        </div>
+        <div class="stat-bar-container">
+          <div
+            class="stat-bar"
+            [style.width.%]="stats.unknownPercent"
+            [style.background-color]="getStatusColor('unknown')"
+          ></div>
+        </div>
+        <div class="stat-value">
+          {{ stats.unknown }} ({{ stats.unknownPercent }}%)
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-total">Total: {{ stats.total }} test suites</div>
+
+    <!-- Latest Build Stats (Single Build) -->
+    <!-- <div class="latest-build-section" *ngIf="getLatestBuild() as latestBuild">
+      
+      <div class="section-label">Most Recent Build</div>
+      <app-builds-stats-chart
+        [builds]="[latestBuild]"
+        [maxBars]="1"
+        [showTitle]="false"
+      ></app-builds-stats-chart>
+      <div class="latest-build-info">
+        <span
+          class="build-status"
+          [style.color]="
+            getStatusColor(
+              latestBuild.status === 'passed'
+                ? 'passing'
+                : latestBuild.status === 'failed'
+                ? 'failing'
+                : 'unknown'
+            )
+          "
+        >
+          ● {{ latestBuild.status }}
+        </span>
+        <span class="build-duration" *ngIf="latestBuild.duration > 0">
+          ⏱ {{ latestBuild.duration }}s
+        </span>
+      </div>
+    </div> -->
+
+    <!-- Latest Builds Chart (All Builds) -->
+    <div class="builds-chart-section" *ngIf="getBuilds().length > 0">
+      <div class="section-label">Build History</div>
+      <app-builds-stats-chart
+        [builds]="getBuilds()"
+        [maxBars]="10"
+        [showTitle]="false"
+      ></app-builds-stats-chart>
+    </div>
+  </div>
+</div>

@@ -26,8 +26,8 @@ replicaCount: 1
 
 image:
   repository: crs4/lifemonitor-web
-  tag: latest
-  pullPolicy: Always
+  tag: "0.22.0"
+  pullPolicy: IfNotPresent
 
 nameOverride: ''
 fullnameOverride: ''

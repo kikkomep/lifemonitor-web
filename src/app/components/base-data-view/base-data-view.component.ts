@@ -20,15 +20,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import { DOCUMENT, ViewportScroller } from '@angular/common';
-import { Component, Inject, OnInit } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
+import { Component, Inject, OnInit, DOCUMENT } from '@angular/core';
 import { Observable, fromEvent } from 'rxjs';
 import { map } from 'rxjs/operators';
 
 @Component({
-  selector: 'app-base-data-view',
-  templateUrl: './base-data-view.component.html',
-  styleUrls: ['./base-data-view.component.scss'],
+    selector: 'app-base-data-view',
+    templateUrl: './base-data-view.component.html',
+    styleUrls: ['./base-data-view.component.scss'],
+    standalone: false
 })
 export class BaseDataViewComponent implements OnInit {
   constructor(

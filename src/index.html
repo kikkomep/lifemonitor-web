@@ -22,22 +22,64 @@ SOFTWARE.
 
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>LifeMonitor</title>
-  <base href="/" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" type="image/x-icon" href="favicon.ico" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="/assets/icons/lm/icon-152x152.png">
-  <meta name="theme-color" content="#094b4b" />
-  <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700" rel="stylesheet" />
-</head>
-<body class="layout-top-nav" style="background: #cad9d9; margin: 0; padding: 0;">
-  <app-root class="hold-transition" style="max-width: 100%; overflow-x: hidden;">
-    <div class="">
-      <app-loader [enabled]="true"></app-loader>
-    </div>
-  </app-root>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>LifeMonitor</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/icons/lm/icon-152x152.png" />
+    <link rel="stylesheet" href="assets/css/loader.css" />
+    <meta name="theme-color" content="#094b4b" />
+    <link
+      href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="layout-top-nav"
+    style="background: #cad9d9; margin: 0; padding: 0"
+  >
+    <app-root
+      class="hold-transition"
+      style="max-width: 100%; overflow-x: hidden"
+    >
+      <div id="app-loader">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="loading">
+          <div class="spinner-message text-primary">
+            ... loading
+            <span
+              style="
+                font-style: italic;
+                font-family: Baskerville, Baskerville Old Face, Hoefler Text,
+                  Garamond, Times New Roman, serif;
+              "
+            >
+              Life</span
+            ><span class="small" style="font-size: 75%; margin: 0 -1px 0 1px"
+              >-</span
+            ><span
+              style="
+                font-weight: bold;
+                font-family: Gill Sans, Gill Sans MT, Calibri, sans-serif;
+              "
+              >Monitor</span
+            >
+            ...
+          </div>
+        </div>
+      </div>
+    </app-root>
+  </body>
 </html>

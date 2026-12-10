@@ -21,8 +21,8 @@ SOFTWARE.
 */
 
 import { Injectable } from '@angular/core';
+import { Subject } from 'rxjs';
 import { Logger, LoggerManager } from '../logging';
-declare var $: any;
 
 export interface InputDialogConfig {
   title?: string;
@@ -34,9 +34,9 @@ export interface InputDialogConfig {
   description?: string;
   confirmText?: string;
   cancelText?: string;
-  onConfirm?: any;
+  onConfirm?: () => void;
   enableCancel?: boolean;
-  onCancel?: any;
+  onCancel?: () => void;
   enableClose?: boolean;
 }
 
@@ -44,17 +44,11 @@ export interface InputDialogConfig {
   providedIn: 'root',
 })
 export class InputDialogService {
-  private inputDialog = 'inputModalDialog';
+  // RxJS Subject to notify component to show dialog
+  private showDialogSubject = new Subject<InputDialogConfig>();
+  showDialog$ = this.showDialogSubject.asObservable();
 
-  public title = null;
-  public iconClass = 'far fa-question-circle';
-  public iconClassSize = 'fa-7x';
-  public question = 'Are you sure?';
-  public description = 'Would you like to confirm?';
-  public confirmText = 'Confirm';
-  public cancelText = 'Cancel';
-
-  private _config: InputDialogConfig;
+  private _config: InputDialogConfig = {};
 
   // initialize logger
   private logger: Logger = LoggerManager.create('InputDialogService');
@@ -63,11 +57,13 @@ export class InputDialogService {
 
   public show(options: InputDialogConfig) {
     this._config = options;
-    $('#' + this.inputDialog).modal('show');
+    this.logger.debug('Show dialog requested with options:', options);
+    this.showDialogSubject.next(options);
   }
 
   public hide() {
-    $('#' + this.inputDialog).modal('hide');
+    this.logger.debug('Hide dialog requested');
+    // The component will handle hiding itself
   }
 
   public getConfig(): InputDialogConfig {

@@ -20,42 +20,75 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 
-<!-- Modal -->
-<div class="modal fade" id="inputModalDialog" tabindex="-1" role="dialog" aria-labelledby="inputModalDialog"
-  aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered" role="document">
+<!-- Angular Modal - No Bootstrap/jQuery -->
+@if (isVisible) {
+<div class="modal-overlay" (click)="handleBackdropClick($event)">
+  <div
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="name"
+  >
     <div class="modal-content">
-      <div *ngIf="title" class="modal-header">
+      @if (title) {
+      <div class="modal-header">
         <h5 class="modal-title" [innerHTML]="title"></h5>
-      </div>
-      <div class="modal-body">
-        <button *ngIf="enableClose" type="button" class="close" data-dismiss="modal" aria-label="Close">
+        @if (enableClose) {
+        <button type="button" class="close" (click)="hide()" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
-
-        <div *ngIf="!iconImage" class="text-center p-5 text-primary">
-          <i class="{{iconClass}} {{iconClassSize}}"></i>
+        }
+      </div>
+      }
+      <div class="modal-body">
+        @if (!title && enableClose) {
+        <button
+          type="button"
+          class="close close-floating"
+          (click)="hide()"
+          aria-label="Close"
+        >
+          <span aria-hidden="true">&times;</span>
+        </button>
+        } @if (!iconImage) {
+        <div class="dialog-icon-wrapper text-primary">
+          <div class="dialog-icon-badge">
+            <i class="{{ iconClass }} {{ iconClassSize }}"></i>
+          </div>
         </div>
-
-        <div *ngIf="iconImage" class="text-center p-5 text-primary">
-          <img src="{{iconImage}}" width="{{iconImageSize}}">
+        } @if (iconImage) {
+        <div class="dialog-icon-wrapper text-primary">
+          <img [src]="iconImage" [width]="iconImageSize" />
         </div>
+        }
 
-        <div class="text-center">
-          <h2 class="font-weight-light" [innerHTML]="question"></h2>
-          <h6 class="text-muted" [innerHTML]="description"></h6>
+        <div class="text-center px-3 pb-2">
+          <h2 class="dialog-question" [innerHTML]="question"></h2>
+          <p class="dialog-description" [innerHTML]="description"></p>
         </div>
       </div>
-      <div class="modal-footer" *ngIf="enableCancel || onConfirm">
-        <div class="col-md-12 text-center p-2">
-          <button *ngIf="enableCancel" type="button" class="btn btn-secondary btn-lg m-1" data-dismiss="modal" style="width: 100px;"
-            [innerHTML]="cancelText" (click)="cancel()">
-          </button>
-          <button *ngIf="onConfirm" type="button" class="btn btn-primary btn-lg m-1" style="width: 100px;" (click)="confirm()"
-            [innerHTML]="confirmText">
-          </button>
+      @if (enableCancel || onConfirm) {
+      <div class="modal-footer">
+        <div class="dialog-actions">
+          @if (enableCancel) {
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-lg dialog-btn"
+            [innerHTML]="cancelText"
+            (click)="cancel()"
+          ></button>
+          } @if (onConfirm) {
+          <button
+            type="button"
+            class="btn btn-primary btn-lg dialog-btn"
+            (click)="confirm()"
+            [innerHTML]="confirmText"
+          ></button>
+          }
         </div>
       </div>
+      }
     </div>
   </div>
 </div>
+}

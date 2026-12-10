@@ -39,6 +39,7 @@ import { DashboardComponent } from './views/dashboard/dashboard.component';
 import { SuiteComponent } from './views/suite/suite.component';
 import { WorkflowComponent } from './views/workflow/workflow.component';
 import { MaintenanceComponent } from './pages/maintenance/maintenance.component';
+import { WorkflowListComponent } from './components/workflow-list';
 
 const routes: Routes = [
   {
@@ -79,7 +80,7 @@ const routes: Routes = [
   {
     path: 'logout',
     component: LogoutComponent,
-  },  
+  },
   // {
   //   path: 'register',
   //   component: RegisterComponent,
@@ -91,7 +92,6 @@ const routes: Routes = [
 @NgModule({
   imports: [
     RouterModule.forRoot(routes, {
-      relativeLinkResolution: 'legacy',
       // onSameUrlNavigation: 'reload',
       scrollPositionRestoration: 'enabled',
     }),
@@ -111,7 +111,7 @@ export class AppRoutingModule implements OnInit {
     private router: Router,
     private inputDialogService: InputDialogService,
     private toastr: ToastrService
-  ) { }
+  ) {}
 
   ngOnInit() {
     this.logger.debug('Initializing app routing module');
@@ -161,7 +161,7 @@ export class AppRoutingModule implements OnInit {
             cancelText: 'Close',
             iconClass: 'fas fa-exclamation-triangle',
             enableCancel: false,
-            onCancel: () => { },
+            onCancel: () => {},
           });
         }
       }

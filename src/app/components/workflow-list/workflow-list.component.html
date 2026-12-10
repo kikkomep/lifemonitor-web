@@ -1,0 +1,379 @@
+<div class="workflow-list-container">
+  <h2>Workflow List</h2>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="filter-group">
+      <label for="nameFilter">Search:</label>
+      <input
+        id="nameFilter"
+        type="text"
+        [value]="store.nameFilter()"
+        (input)="onNameFilterChange($event)"
+        placeholder="Filter by name..."
+        class="filter-input"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label for="statusFilter">Status:</label>
+      <select
+        id="statusFilter"
+        [value]="store.statusFilter() || ''"
+        (change)="onStatusFilterChange($event)"
+        class="filter-select"
+      >
+        <option
+          *ngFor="let option of statusOptions"
+          [value]="option.value || ''"
+        >
+          {{ option.label }}
+        </option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="visibilityFilter">Visibility:</label>
+      <select
+        id="visibilityFilter"
+        [value]="store.visibilityFilter() || 'all'"
+        (change)="onVisibilityFilterChange($event)"
+        class="filter-select"
+      >
+        <option
+          *ngFor="let option of visibilityOptionsWithCounts()"
+          [value]="option.value"
+          [disabled]="option.value === 'subscribed' && !hasSubscriptions()"
+        >
+          {{ option.label }} ({{ option.count }})
+        </option>
+      </select>
+      <small *ngIf="!hasSubscriptions() && store.userId()" class="hint-text">
+        Subscribe to workflows to enable this filter
+      </small>
+    </div>
+
+    <!-- Visibility Summary -->
+    <div class="visibility-summary" *ngIf="store.visibilityCounts() as counts">
+      <span class="stat-badge">Total: {{ counts.total }}</span>
+      <span class="stat-badge public">Public: {{ counts.public }}</span>
+      <span class="stat-badge private">Private: {{ counts.private }}</span>
+      <span class="stat-badge subscribed" *ngIf="hasSubscriptions()"
+        >Subscribed: {{ counts.subscribed }}</span
+      >
+    </div>
+
+    <!-- Status Badges Filter -->
+    <div class="status-badges-filter" *ngIf="store.statsSummary() as stats">
+      <button
+        class="status-badge-btn all-passing"
+        [class.active]="store.statusFilter() === 'all_passing'"
+        (click)="onStatusBadgeClick('all_passing')"
+        [disabled]="stats.workflows_by_status?.all_passing === 0"
+        title="Show workflows with all tests passing"
+      >
+        <span class="badge-icon">✓</span>
+        <span class="badge-label">All Passing</span>
+        <span class="badge-count">{{
+          stats.workflows_by_status?.all_passing || 0
+        }}</span>
+      </button>
+
+      <button
+        class="status-badge-btn some-passing"
+        [class.active]="store.statusFilter() === 'some_passing'"
+        (click)="onStatusBadgeClick('some_passing')"
+        [disabled]="stats.workflows_by_status?.some_passing === 0"
+        title="Show workflows with some tests passing"
+      >
+        <span class="badge-icon">◐</span>
+        <span class="badge-label">Some Passing</span>
+        <span class="badge-count">{{
+          stats.workflows_by_status?.some_passing || 0
+        }}</span>
+      </button>
+
+      <button
+        class="status-badge-btn all-failing"
+        [class.active]="store.statusFilter() === 'all_failing'"
+        (click)="onStatusBadgeClick('all_failing')"
+        [disabled]="stats.workflows_by_status?.all_failing === 0"
+        title="Show workflows with all tests failing"
+      >
+        <span class="badge-icon">✕</span>
+        <span class="badge-label">All Failing</span>
+        <span class="badge-count">{{
+          stats.workflows_by_status?.all_failing || 0
+        }}</span>
+      </button>
+
+      <button
+        class="status-badge-btn not-available"
+        [class.active]="store.statusFilter() === 'unknown'"
+        (click)="onStatusBadgeClick('unknown')"
+        [disabled]="stats.workflows_by_status?.not_available === 0"
+        title="Show workflows with no status available"
+      >
+        <span class="badge-icon">?</span>
+        <span class="badge-label">Not Available</span>
+        <span class="badge-count">{{
+          stats.workflows_by_status?.not_available || 0
+        }}</span>
+      </button>
+
+      <button
+        *ngIf="store.statusFilter()"
+        class="status-badge-btn clear-filter"
+        (click)="onStatusBadgeClick(undefined)"
+        title="Clear status filter"
+      >
+        <span class="badge-icon">✕</span>
+        <span class="badge-label">Clear Filter</span>
+      </button>
+
+      <span *ngIf="stats.loading" class="loading-indicator">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div
+    *ngIf="store.loading() || store.isCurrentPageLoading()"
+    class="loading-overlay"
+  >
+    <div class="spinner">Loading workflows...</div>
+  </div>
+
+  <!-- Workflow List -->
+  <div class="workflows-grid" *ngIf="!store.loading()">
+    <div
+      *ngFor="let workflow of store.vm(); trackBy: trackByWorkflow"
+      class="workflow-card"
+      [class.loading]="workflow.statsLoading"
+    >
+      <div class="workflow-header" [class.editing]="isEditing(workflow)">
+        <!-- View mode: show name with double-click handler -->
+        <h3
+          *ngIf="!isEditing(workflow)"
+          class="workflow-name"
+          [class.editable]="canEdit(workflow)"
+          (dblclick)="onWorkflowDoubleClick(workflow, $event)"
+          title="{{ canEdit(workflow) ? 'Double-click to edit' : '' }}"
+        >
+          {{ workflow.name }}
+          <span *ngIf="isSaving(workflow)" class="saving-indicator">💾</span>
+        </h3>
+
+        <!-- Edit mode: input field for name -->
+        <div *ngIf="isEditing(workflow)" class="edit-mode-name">
+          <input
+            type="text"
+            class="edit-input"
+            [value]="workflow.name"
+            (input)="onFieldChange(workflow, 'name', $any($event.target).value)"
+            (blur)="exitEditMode(workflow)"
+            (keydown)="onEditKeyDown($event, workflow)"
+            placeholder="Workflow name"
+            [class.invalid]="!validateWorkflowName(workflow.name)"
+            #nameInput
+          />
+          <span *ngIf="isSaving(workflow)" class="saving-indicator">💾</span>
+          <span
+            *ngIf="!validateWorkflowName(workflow.name)"
+            class="error-message"
+            >Name cannot be empty</span
+          >
+        </div>
+
+        <div class="version-selector">
+          <select
+            class="version-select"
+            [value]="getSelectedVersion(workflow.uuid)"
+            (change)="onVersionChange(workflow, $event)"
+            title="Select version"
+          >
+            <option
+              *ngFor="let version of getWorkflowVersions(workflow.uuid)"
+              [value]="version.version || version"
+            >
+              v{{ version.version || version }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="workflow-body">
+        <div class="workflow-meta">
+          <span class="meta-item">
+            <strong>UUID:</strong> {{ workflow.uuid }}
+          </span>
+          <span class="meta-item" *ngIf="workflow.created">
+            <strong>Created:</strong>
+            {{ formatDate(workflow.created) | date: 'medium' }}
+          </span>
+          <span class="meta-item" *ngIf="workflow.modified">
+            <strong>Modified:</strong>
+            {{ formatDate(workflow.modified) | date: 'medium' }}
+          </span>
+        </div>
+
+        <!-- Suite Statistics Component -->
+        <app-workflow-version-suite-stats
+          [workflow]="workflow"
+          [initiallyCollapsed]="false"
+        ></app-workflow-version-suite-stats>
+      </div>
+
+      <div class="workflow-footer">
+        <!-- Status Badge based on workflow.status.aggregate_test_status -->
+        <div
+          class="status-badge-btn"
+          [class.all-passing]="
+            getWorkflowStatusCategory(workflow) === 'all_passing'
+          "
+          [class.some-passing]="
+            getWorkflowStatusCategory(workflow) === 'some_passing'
+          "
+          [class.all-failing]="
+            getWorkflowStatusCategory(workflow) === 'all_failing'
+          "
+          [class.not-available]="
+            getWorkflowStatusCategory(workflow) === 'not_available'
+          "
+          *ngIf="workflow.status?.aggregate_test_status"
+          title="Workflow status: {{ workflow.status?.aggregate_test_status }}"
+        >
+          <span class="badge-icon">{{ getStatusIcon(workflow) }}</span>
+          <span class="badge-label">{{
+            getWorkflowStatusLabel(workflow)
+          }}</span>
+        </div>
+
+        <div
+          class="status-badge-btn not-available"
+          *ngIf="!workflow.status?.aggregate_test_status"
+          title="No status available"
+        >
+          <span class="badge-icon">?</span>
+          <span class="badge-label">No Status</span>
+        </div>
+
+        <!-- Visibility toggle (only in edit mode and for owners) -->
+        <div
+          class="visibility-edit"
+          *ngIf="isEditing(workflow) && canEdit(workflow)"
+        >
+          <label class="toggle-label">
+            <input
+              type="checkbox"
+              [checked]="workflow.public"
+              (change)="
+                onFieldChange(workflow, 'public', $any($event.target).checked)
+              "
+            />
+            <span class="toggle-text">
+              {{ workflow.public ? '🌐 Public' : '🔒 Private' }}
+            </span>
+          </label>
+        </div>
+
+        <!-- Visibility icon (view mode) -->
+        <div
+          class="workflow-meta-badge"
+          *ngIf="!isEditing(workflow) && workflow.public !== undefined"
+        >
+          <span
+            class="visibility-icon"
+            [class.public]="workflow.public"
+            [class.private]="!workflow.public"
+            [title]="workflow.public ? 'Public workflow' : 'Private workflow'"
+          >
+            {{ workflow.public ? '🌐' : '🔒' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!store.loading() && store.vm().length === 0" class="empty-state">
+    <p>No workflows found.</p>
+    <p
+      *ngIf="
+        store.nameFilter() ||
+        store.statusFilter() ||
+        store.visibilityFilter() !== 'all'
+      "
+    >
+      Try adjusting your filters.
+    </p>
+    <p *ngIf="store.visibilityFilter() === 'subscribed' && !hasSubscriptions()">
+      You don't have any subscribed workflows yet.
+    </p>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" *ngIf="store.totalPages() > 1">
+    <button
+      class="pagination-btn"
+      [disabled]="!store.hasPreviousPage()"
+      (click)="onPageChange(store.page() - 1)"
+    >
+      ← Previous
+    </button>
+
+    <div class="page-numbers">
+      <button
+        *ngFor="let pageNum of pageNumbers()"
+        class="page-number"
+        [class.active]="pageNum === store.page()"
+        (click)="onPageChange(pageNum)"
+      >
+        {{ pageNum + 1 }}
+      </button>
+    </div>
+
+    <button
+      class="pagination-btn"
+      [disabled]="!store.hasNextPage()"
+      (click)="onPageChange(store.page() + 1)"
+    >
+      Next →
+    </button>
+  </div>
+
+  <!-- Page Info -->
+  <div class="page-info">
+    Showing {{ store.vm().length }} of
+    {{ store.filteredWorkflowIds().length }} filtered workflows (Page
+    {{ store.page() + 1 }} of {{ store.totalPages() }})
+    <span class="page-size-indicator">
+      - {{ calculatedPageSize() }} per page
+    </span>
+    <span
+      *ngIf="
+        store.visibilityCounts().total !== store.filteredWorkflowIds().length
+      "
+      class="filtered-indicator"
+    >
+      -
+      {{ store.visibilityCounts().total - store.filteredWorkflowIds().length }}
+      hidden by filters
+    </span>
+  </div>
+
+  <!-- Cache Info (Debug) -->
+  <div class="cache-info" *ngIf="store.cacheInfo() as cache">
+    <small>
+      Cached: {{ cache.validCount }} valid, {{ cache.expiredCount }} expired
+      (Total: {{ cache.totalCached }})
+    </small>
+  </div>
+
+  <!-- Prefetch Config (Debug) -->
+  <div class="prefetch-info" *ngIf="store.prefetchConfig() as config">
+    <small>
+      Prefetch: {{ config.enabled ? 'ON' : 'OFF' }} ({{ config.pages }} pages,
+      {{ config.prefetchedVersions }} versions)
+    </small>
+  </div>
+</div>

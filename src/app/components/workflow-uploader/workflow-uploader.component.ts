@@ -26,6 +26,8 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
+  effect,
+  inject,
   Input,
   OnInit,
 } from '@angular/core';
@@ -35,13 +37,16 @@ import { Subscription } from 'rxjs';
 import { UrlValue } from 'src/app/models/common.models';
 import { Job } from 'src/app/models/job.model';
 import { Registry, RegistryWorkflow } from 'src/app/models/registry.models';
-import { WorkflowVersion } from 'src/app/models/workflow.model';
+import { WorkflowVersion } from 'src/app/models/_workflow.model';
 import { Logger, LoggerManager } from 'src/app/utils/logging';
 import { AppService } from 'src/app/utils/services/app.service';
 import {
   Config,
   WorkflowUploaderService,
 } from 'src/app/utils/services/workflow-uploader.service';
+import { WorkflowStatsStore } from 'src/app/utils/services/workflows-stats.store';
+import { WorkflowStore } from 'src/app/utils/services/workflows.store';
+import { WorkflowsStore } from 'src/app/store/workflow.store';
 import { v4 as uuidv4 } from 'uuid';
 
 declare var $: any;
@@ -56,6 +61,7 @@ interface RegistrationError {
   selector: 'app-workflow-uploader',
   templateUrl: './workflow-uploader.component.html',
   styleUrls: ['./workflow-uploader.component.scss'],
+  standalone: false,
 })
 export class WorkflowUploaderComponent
   implements OnInit, AfterViewChecked, AfterViewInit {
@@ -92,6 +98,12 @@ export class WorkflowUploaderComponent
   private _selectedRegistry: Registry = null;
   private _selectedRegistryWorkflow: RegistryWorkflow = null;
 
+  // Workflow search properties
+  filteredWorkflows: RegistryWorkflow[] = [];
+  workflowSearchText: string = '';
+
+  private _toastList: Map<string, ActiveToast<any>[]> = new Map();
+
   private _lastActiveToast: ActiveToast<any> = null;
 
   // subscriptions
@@ -104,20 +116,40 @@ export class WorkflowUploaderComponent
   // initialize logger
   private logger: Logger = LoggerManager.create('WorkflowUploaderComponent');
 
+  additionalClass() {
+    return this._processing ? 'processing' : '';
+  }
+
+  // Inject the new signal store
+  private workflowsStore = inject(WorkflowsStore);
+
   constructor(
     private httpClient: HttpClient,
     private appService: AppService,
     private service: WorkflowUploaderService,
     private cdref: ChangeDetectorRef,
-    private toastService: ToastrService
-  ) {}
+    private toastService: ToastrService,
+    private stats: WorkflowStatsStore
+  ) {
+    // NOTE: Workflow registration status tracking removed.
+    // The new signal store (WorkflowsStore) doesn't support real-time registration status tracking.
+    // Registration status is now handled by success/error callbacks in the confirm() method.
+  }
 
   ngOnInit(): void {
     $('#' + this.name).on('hide.bs.modal', () => {
       this.logger.debug('hidden');
+      // Re-enable body scroll
+      document.body.style.overflow = '';
+      document.body.style.position = '';
+      document.body.style.width = '';
     });
     // Register modal handler
     let s = $('#' + this.name).on('show.bs.modal', () => {
+      // Disable body scroll
+      document.body.style.overflow = 'hidden';
+      document.body.style.position = 'fixed';
+      document.body.style.width = '100%';
       // Set defaults
       this.initDefaults();
       // Set actual config
@@ -192,22 +224,46 @@ export class WorkflowUploaderComponent
       });
     });
 
+    // Job status updates - enhanced UX with closable notifications
     this.appService.job$.subscribe((job: Job) => {
       this.logger.warn('Check job update', job);
       if (job.type === 'workflow_registration') {
-        // this.toastService.clear();
         if (job.status === 'error') {
-          this.toastService.error(
-            `${job.error.title}: ${job.error.detail}`,
-            `Registration of ${job.data['name'] ?? 'Workflow'} (ver. ${
-              job.data['version']
-            }) failed`,
-            { timeOut: 60000 }
-          );
-        } else {
-          const message = `Please wait, registering workflow... ${job.status}`;
-          if (this._lastActiveToast)
+          // Clear any existing processing notification
+          if (this._lastActiveToast) {
             this.toastService.remove(this._lastActiveToast.toastId);
+          }
+          this.toastService.clear();
+
+          this.toastService.error(
+            `<i class="fas fa-exclamation-triangle mr-2"></i> <strong>${job.error.title}</strong><br>${job.error.detail}`,
+            `Registration Failed`,
+            {
+              timeOut: 8000,
+              closeButton: true,
+              enableHtml: true,
+              extendedTimeOut: 3000,
+              tapToDismiss: true,
+              progressBar: true,
+              progressAnimation: 'decreasing',
+            }
+          );
+        } else if (job.status === 'completed') {
+          // Clear processing notification when completed
+          if (this._lastActiveToast) {
+            this.toastService.remove(this._lastActiveToast.toastId);
+          }
+
+          // Reload workflows to update the dashboard
+          // This is needed for async registrations (like local RO-Crate)
+          this.logger.info('Job completed, reloading workflows...');
+          this.workflowsStore.reloadWorkflows();
+        } else {
+          // Processing status update
+          const message = `<i class="fas fa-spinner fa-spin mr-2"></i> Processing... ${job.status}`;
+          if (this._lastActiveToast) {
+            this.toastService.remove(this._lastActiveToast.toastId);
+          }
           this._lastActiveToast = this.toastService.info(
             message,
             `${job.data['name'] ?? 'Workflow'} (ver. ${job.data['version']})`,
@@ -215,11 +271,22 @@ export class WorkflowUploaderComponent
               timeOut: 60000,
               progressBar: true,
               progressAnimation: 'decreasing',
+              closeButton: true,
+              enableHtml: true,
+              extendedTimeOut: 1000,
+              tapToDismiss: true,
             }
           );
         }
       }
     });
+  }
+
+  ngOnDestroy() {
+    for (let s of this._subscriptions) {
+      s.unsubscribe();
+    }
+    this.toastService.clear();
   }
 
   ngAfterViewInit(): void {}
@@ -230,8 +297,8 @@ export class WorkflowUploaderComponent
 
   private initDefaults() {
     this.title = 'Register Workflow';
-    this.iconClass = 'fas fa-cogs';
-    this.iconClassSize = 'fa-7x';
+    this.iconClass = 'fas fa-cloud-upload-alt';
+    this.iconClassSize = '';
     this.iconImage = null;
     this.iconImageSize = '120';
     this.question = 'Are you sure?';
@@ -301,10 +368,18 @@ export class WorkflowUploaderComponent
   }
 
   public show() {
+    // Ensure body scroll is disabled
+    document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.width = '100%';
     $('#' + this.name).modal('show');
   }
 
   public hide() {
+    // Re-enable body scroll
+    document.body.style.overflow = '';
+    document.body.style.position = '';
+    document.body.style.width = '';
     $('#' + this.name).modal('hide');
   }
 
@@ -392,36 +467,42 @@ export class WorkflowUploaderComponent
 
   private updateRegistries(registries: Registry[]) {
     this._registries = registries;
-    $('#registrySelector')
-      .find('option')
-      .remove()
-      .end()
-      .append("<option value=''></option>")
-      .val('');
-    if (registries) {
-      for (let r of registries) {
-        $('#registrySelector').append(
-          '<option value="' +
-            r.uuid +
-            '" ' +
-            'data-content="' +
-            "<span class='larger'>" +
-            this.patchRegistryName(r.name) +
-            '</span>' +
-            "<span class='ml-1 text-muted small'><a href='" +
-            r.uri +
-            "'>" +
-            r.uri +
-            '</a></span>' +
-            "<div class='mr-4 text-muted'>" +
-            "<span class='badge badge-primary mr-1'>LifeMonitor ID</span>" +
-            "<span class='small'>" +
-            r.uuid +
-            '</span>' +
-            '</div>">' +
-            '</option>'
-        );
+    // alert("Updating registries");
+    try {
+      $('#registrySelector')
+        .find('option')
+        .remove()
+        .end()
+        .append("<option value=''></option>")
+        .val('');
+      if (registries) {
+        for (let r of registries) {
+          this.logger.info('Adding registry option', r);
+          $('#registrySelector').append(
+            '<option value="' +
+              r.uuid +
+              '" ' +
+              'data-content="' +
+              "<span class='larger'>" +
+              this.patchRegistryName(r.name) +
+              '</span>' +
+              "<span class='ml-1 text-muted small'><a href='" +
+              r.uri +
+              "'>" +
+              r.uri +
+              '</a></span>' +
+              "<div class='mr-4 text-muted'>" +
+              "<span class='badge badge-primary mr-1'>LifeMonitor ID</span>" +
+              "<span class='small'>" +
+              r.uuid +
+              '</span>' +
+              '</div>">' +
+              '</option>'
+          );
+        }
       }
+    } catch (e) {
+      this.logger.error('Error updating registries selector', e);
     }
     this.cdref.detectChanges();
     $('#registryWorkflowSelector').selectpicker('refresh');
@@ -436,7 +517,7 @@ export class WorkflowUploaderComponent
   }
 
   public selectRegistryWorkflow(workflow_identifier: string) {
-    this.logger.debug('Selecting RegistryWorkflow', workflow_identifier);
+    // this.logger.debug('Selecting RegistryWorkflow', workflow_identifier);
     if (workflow_identifier && workflow_identifier.length > 0) {
       this.appService.selectRegistryWorkflow(workflow_identifier);
     } else {
@@ -444,9 +525,28 @@ export class WorkflowUploaderComponent
     }
   }
 
+  public filterWorkflows(searchText: string) {
+    this.workflowSearchText = searchText;
+    if (!searchText || searchText.trim() === '') {
+      this.filteredWorkflows = this._registryWorkflows;
+    } else {
+      const lowerSearch = searchText.toLowerCase();
+      this.filteredWorkflows = this._registryWorkflows.filter((workflow) =>
+        workflow.name.toLowerCase().includes(lowerSearch)
+      );
+    }
+    this.logger.debug('Filtered workflows', this.filteredWorkflows.length);
+  }
+
   private updateRegistryWorkflows(data: RegistryWorkflow[]) {
     this._registryWorkflows = data;
+    this.filteredWorkflows = data; // Initialize filtered list
+    this.workflowSearchText = ''; // Reset search
     this._selectedRegistryWorkflow = null;
+    this.logger.info('Updating registry workflows', data);
+    // alert("Updating registry workflows");
+
+    this.cdref.detectChanges();
     // clean up options
     $('#registryWorkflowSelector')
       .find('option')
@@ -490,38 +590,46 @@ export class WorkflowUploaderComponent
       this.logger.debug('Workflow source: ', this.source);
       let request = null;
       if (this.source === 'remoteRoCrate') {
-        request = this.appService.registerWorkflowRoCrate(
-          this.workflowUUID,
-          this.workflowVersion,
-          this.roCrateURL.url,
-          null,
-          this.workflowName,
-          false,
-          this.authorizationHeader
-        );
+        request = this.workflowsStore.registerRemoteWorkflowROCrate({
+          uuid: this.workflowUUID,
+          url: this.roCrateURL.url,
+          name: this.workflowName,
+          version: this.workflowVersion,
+          public: false,
+          authorization: this.authorizationHeader,
+        });
       } else if (this.source === 'localRoCrate') {
-        request = this.appService.registerWorkflowRoCrate(
-          this.workflowUUID,
-          this.workflowVersion,
-          null,
-          this.workflowROCrate,
-          this.workflowName,
-          false,
-          this.authorizationHeader
-        );
+        request = this.workflowsStore.registerLocalWorkflowROCrate({
+          uuid: this.workflowUUID,
+          rocrate: this.workflowROCrate,
+          name: this.workflowName,
+          version: this.workflowVersion,
+          public: false,
+        });
+
+        // request = this.appService.registerWorkflowRoCrate(
+        //   this.workflowUUID,
+        //   this.workflowVersion,
+        //   null,
+        //   this.workflowROCrate,
+        //   this.workflowName,
+        //   false,
+        //   this.authorizationHeader
+        // );
       } else if (this.source === 'registry') {
         this.logger.debug(
           'Selected registry workflow: ',
           this.selectRegistryWorkflow
         );
-        let existingWorkflow = this.appService.workflow_versions.find(
-          (w: WorkflowVersion) =>
-            w.version &&
-            'links' in w.version &&
-            'origin' in w.version['links'] &&
-            w.version['links']['origin'] ==
-              this.selectedRegistryWorkflow.links['origin']
-        );
+        let existingWorkflow = undefined;
+        // let existingWorkflow = this.appService.workflow_versions.find(
+        //   (w: WorkflowVersion) =>
+        //     w.version &&
+        //     'links' in w.version &&
+        //     'origin' in (w.version['links'] as object) &&
+        //     w.version['links']['origin'] ==
+        //       this.selectedRegistryWorkflow.links['origin']
+        // );
         this.logger.debug(
           'Found registry workflow? => ',
           existingWorkflow !== null,
@@ -532,12 +640,19 @@ export class WorkflowUploaderComponent
             'Trying to register the registry workflow',
             this.selectedRegistryWorkflow
           );
-          request = this.appService.registerRegistryWorkflow(
-            this.selectedRegistryWorkflow,
-            this.workflowVersion,
-            this.workflowName,
-            false
-          );
+
+          request = this.workflowsStore.registerRegistryWorkflowROCrate({
+            workflow: this.selectedRegistryWorkflow,
+            version: this.workflowVersion,
+            name: this.workflowName,
+            public: false,
+          });
+          // request = this.appService.registerRegistryWorkflow(
+          //   this.selectedRegistryWorkflow,
+          //   this.workflowVersion,
+          //   this.workflowName,
+          //   false
+          // );
         } else {
           this._registrationError = {
             code: 401,
@@ -551,37 +666,91 @@ export class WorkflowUploaderComponent
 
       if (request) {
         this._processing = true;
+        // Clear any existing toasts before starting
         this.toastService.clear();
+
+        // Show processing notification with close button and progress bar
         this._lastActiveToast = this.toastService.info(
-          `Please Wait...`,
+          `<i class="fas fa-spinner fa-spin mr-2"></i> Please wait while we register your workflow...`,
           `Registering ${this.workflowName ?? 'Workflow'} (ver. ${
             this.workflowVersion
           })`,
-          { timeOut: 60000, progressBar: true, progressAnimation: 'decreasing' }
+          {
+            timeOut: 60000,
+            progressBar: true,
+            progressAnimation: 'decreasing',
+            closeButton: true,
+            enableHtml: true,
+            extendedTimeOut: 1000,
+            tapToDismiss: true,
+            disableTimeOut: false,
+          }
         );
+
         request.subscribe(
           (data: any) => {
             this.logger.debug('Workflow registered (from uploader)', data);
+
+            // Clear the processing notification
+            if (this._lastActiveToast) {
+              this.toastService.remove(this._lastActiveToast.toastId);
+            }
+            this.toastService.clear();
+
+            // Show success message with close button
+            this.toastService.success(
+              `<i class="fas fa-check-circle mr-2"></i> Workflow <strong>${
+                this.workflowName ?? 'Workflow'
+              }</strong> has been registered successfully!`,
+              'Registration Complete',
+              {
+                timeOut: 5000,
+                closeButton: true,
+                enableHtml: true,
+                extendedTimeOut: 2000,
+                tapToDismiss: true,
+                progressBar: true,
+                progressAnimation: 'decreasing',
+              }
+            );
+
+            // Close dialog immediately (synchronous registration)
             this.hide();
-            // this.toastService.clear();
-            // this.toastService.info(
-            //   `Please Wait...`,
-            //   `Registering ${this.workflowName ?? 'Workflow'} (ver. ${
-            //     this.workflowVersion
-            //   })`,
-            //   { timeOut: 60000 }
-            // );
             this._processing = false;
           },
           (err: HttpErrorResponse) => {
-            this.logger.debug('Error', err);
-            this._handleError(err);
+            this.logger.error('Error', err);
+
+            // Clear the processing notification
+            if (this._lastActiveToast) {
+              this.toastService.remove(this._lastActiveToast.toastId);
+            }
+            this.toastService.clear();
+
             this._processing = false;
-            // this.toastService.clear();
+
+            // Format error message based on backend response
+            const errorInfo = this.formatErrorResponse(err);
+
+            // Show error message with close button and longer timeout
             this.toastService.error(
-              `Unable to register workflow '${this.workflowName}' (ver. ${this.workflowVersion})`,
-              `Oops, something went wrong...`,
-              { timeOut: 4000 }
+              `<div class="d-flex align-items-start">
+                <i class="fas fa-exclamation-triangle mt-1 mr-2" style="color: #dc3545;"></i>
+                <div>
+                  <strong>${errorInfo.title}</strong><br>
+                  <span>${errorInfo.message}</span>
+                </div>
+              </div>`,
+              `Error ${errorInfo.status || ''}`,
+              {
+                timeOut: 10000,
+                closeButton: true,
+                enableHtml: true,
+                extendedTimeOut: 5000,
+                tapToDismiss: true,
+                progressBar: true,
+                progressAnimation: 'decreasing',
+              }
             );
           }
         );
@@ -593,6 +762,74 @@ export class WorkflowUploaderComponent
       this.logger.error(ex);
     } finally {
       // this.hide();
+    }
+  }
+
+  /**
+   * Format error response from backend into user-friendly message
+   */
+  private formatErrorResponse(
+    err: HttpErrorResponse
+  ): { title: string; message: string; status?: number } {
+    // Extract error details from backend response
+    const errorBody = err.error;
+
+    // If backend provides structured error response
+    if (errorBody) {
+      const status = err.status;
+      const title = errorBody.title || this.getDefaultErrorTitle(status);
+      const detail =
+        errorBody.detail || errorBody.message || 'An unexpected error occurred';
+
+      return {
+        status,
+        title: title,
+        message: detail,
+      };
+    }
+
+    // Fallback for network errors or unexpected responses
+    if (err.status === 0) {
+      return {
+        title: 'Connection Error',
+        message:
+          'Unable to connect to the server. Please check your internet connection.',
+      };
+    }
+
+    return {
+      status: err.status,
+      title: this.getDefaultErrorTitle(err.status),
+      message:
+        err.message || 'An unexpected error occurred during registration',
+    };
+  }
+
+  /**
+   * Get user-friendly error title based on HTTP status code
+   */
+  private getDefaultErrorTitle(status: number): string {
+    switch (status) {
+      case 400:
+        return 'Invalid Request';
+      case 401:
+        return 'Authentication Required';
+      case 403:
+        return 'Access Denied';
+      case 404:
+        return 'Not Found';
+      case 409:
+        return 'Conflict Detected';
+      case 422:
+        return 'Validation Error';
+      case 500:
+        return 'Server Error';
+      case 502:
+        return 'Service Unavailable';
+      case 503:
+        return 'Service Temporarily Unavailable';
+      default:
+        return status >= 400 && status < 500 ? 'Client Error' : 'Server Error';
     }
   }
 
@@ -674,6 +911,11 @@ export class WorkflowUploaderComponent
     this._workflowROCrate = null;
     this.roCrateURL = new UrlValue(this.httpClient);
     this._registrationError = null;
+    // Reset registry selection
+    this._selectedRegistry = null;
+    this._selectedRegistryWorkflow = null;
+    this.filteredWorkflows = [];
+    this.workflowSearchText = '';
     $('#roCrateInputFile').val('');
     $('#radioPrimary1').prop('checked', true);
     $('#radioPrimary2').prop('checked', false);
@@ -689,14 +931,8 @@ export class WorkflowUploaderComponent
     this.logger.debug('Processing error', err);
     this._registrationError = {
       code: err.status,
-      title: err.error.title,
-      message: err.error.detail,
+      title: err.error.title ?? 'Unknown Error',
+      message: err.error.detail ?? 'No additional details provided.',
     } as RegistrationError;
-  }
-
-  public ngOnDestroy() {
-    for (let s of this._subscriptions) {
-      s.unsubscribe();
-    }
   }
 }

@@ -23,19 +23,34 @@ SOFTWARE.
 import { Injectable } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 
-import { BehaviorSubject, Observable, Subject, Subscription, of } from 'rxjs';
+import {
+  BehaviorSubject,
+  EMPTY,
+  Observable,
+  Subject,
+  Subscription,
+  defer,
+  from,
+  of,
+} from 'rxjs';
 import {
   catchError,
+  expand,
   finalize,
   map,
   mergeMap,
+  reduce,
+  switchMap,
   tap,
   toArray,
 } from 'rxjs/operators';
 import { Job } from 'src/app/models/job.model';
 import { UserNotification } from 'src/app/models/notification.model';
 import { Registry, RegistryWorkflow } from 'src/app/models/registry.models';
-import { AggregatedStatusStats } from 'src/app/models/stats.model';
+import {
+  AggregatedStatusStats,
+  AggregatedStatusStatsCollection,
+} from 'src/app/models/stats.model';
 import { Suite } from 'src/app/models/suite.models';
 import { TestBuild } from 'src/app/models/testBuild.models';
 import { TestInstance } from 'src/app/models/testInstance.models';
@@ -45,11 +60,12 @@ import {
   WorkflowVersion,
   WorkflowVersionDescriptor,
   WorkflowsLoadingStatus,
-} from 'src/app/models/workflow.model';
+} from 'src/app/models/_workflow.model';
 import { AuthService } from 'src/app/utils/services/auth.service';
 import { Logger, LoggerManager } from '../logging';
 import { ApiService } from './api.service';
 import { AppConfigService } from './config.service';
+import { data } from 'jquery';
 
 @Injectable({
   providedIn: 'root',
@@ -63,7 +79,7 @@ export class AppService {
   private _registryWorkflows: { [uuid: string]: RegistryWorkflow[] } = {};
   private _workflows: Workflow[];
   private _workflow_versions: WorkflowVersion[];
-  private _workflow_stats: AggregatedStatusStats;
+  private _workflow_stats: AggregatedStatusStatsCollection;
   private _workflow: WorkflowVersion;
   private _suite: Suite;
   private _testInstance: TestInstance;
@@ -81,8 +97,10 @@ export class AppService {
   private subjectRegistries = new Subject<Registry[]>();
   private subjectRegistryWorkflow = new Subject<RegistryWorkflow>();
   private subjectRegistryWorkflows = new Subject<RegistryWorkflow[]>();
-  private subjectWorkflows = new Subject<Workflow[]>();
   private subjectWorkflow = new Subject<WorkflowVersion>();
+  private subjectWorkflows = new Subject<Workflow[]>();
+  private subjectWorkflowStatsCollection = new Subject<AggregatedStatusStatsCollection>();
+  private subjectWorkflowStats = new Subject<AggregatedStatusStats>();
   private subjectTestSuite = new Subject<Suite>();
   private subjectTestInstance = new Subject<TestInstance>();
   private subjectTestBuild = new Subject<TestBuild>();
@@ -111,6 +129,9 @@ export class AppService {
   private _observableLoadingWorkflow = this.subjectLoadingWorkflow.asObservable();
   private _observableLoadingWorkflows = this.subjectLoadingWorkflows.asObservable();
   private _observableWorkflowUpdate = this.subjectWorkflowUpdate.asObservable();
+  private _observableWorkflowStatsCollection = this.subjectWorkflowStatsCollection.asObservable();
+  private _observableWorkflowStats = this.subjectWorkflowStats.asObservable();
+
   // Initialize logger
   private logger: Logger = LoggerManager.create('AppService');
 
@@ -125,6 +146,8 @@ export class AppService {
   private SUITE_UUID = 'suite_uuid';
   private TEST_INSTANCE_UUID = 'test_instance_uuid';
   private TEST_BUILD_ID = 'test_build_id';
+  http: any;
+  private _aggregatedWorkflowStats: AggregatedStatusStats;
 
   constructor(
     private config: AppConfigService,
@@ -132,8 +155,8 @@ export class AppService {
     private api: ApiService,
     private toastService: ToastrService
   ) {
+    // return
     this.logger.debug('AppService created!');
-
     this.subscriptions.push(
       this.api.notifyWhenReady().subscribe((ready) => {
         if (ready) {
@@ -160,6 +183,8 @@ export class AppService {
     // subscribe to the current user
     this.subscriptions.push(
       this.auth.userLogged$().subscribe((logged) => {
+        this.logger.debug('Checking user logged status:', logged);
+        return;
         // skip updates when user is undefined
         if (logged === undefined) {
           this.logger.debug('User logged: undefined');
@@ -169,89 +194,107 @@ export class AppService {
         if (logged === true) {
           this.api.get_current_user().subscribe((data) => {
             this.logger.debug('Current user from APP', data);
-            // alert('Settings data: ' + data);
             this._currentUser = data;
             this.subjectUser.next(data);
             // join socket.io room
-            if (data) this.api.socketIO.join(data);
+            // if (data) this.api.socketIO.join(data);
           });
         } else {
-          if (this._currentUser !== null)
-            this.api.socketIO?.leave(this._currentUser);
+          // if (this._currentUser !== null)
+          //   this.api.socketIO?.leave(this._currentUser);
           this._currentUser = null;
           this.subjectUser.next(null);
         }
       })
     );
 
-    this.api.onWorkflowVersionCreated.subscribe((wf) => {
-      this.logger.debug('New workflow created', wf);
-      if (
-        this.workflow_versions &&
-        this.workflow_versions.find(
-          (v) =>
-            v.uuid === wf.uuid &&
-            (v.version['version'] === wf.version ||
-              (v.version['is_latest'] && wf.version === 'latest'))
-        )
-      ) {
-        this.logger.warn('Workflow version already loaded');
+    this.api.onWorkflowVersionCreated.subscribe(
+      (wf: { uuid: string; version: string }) => {
+        this.logger.debug('New workflow created', wf);
+        // alert('New workflow created: ' + wf.uuid);
+
+        this.toastService.clear();
+        this.toastService.success(
+          `${wf.uuid} (ver.${wf.version}) loaded!`,
+          'Workflow added',
+          { closeButton: true, timeOut: 2000 }
+        );
+
+        this.loadWorkflowVersion(wf, wf.version).subscribe(
+          (workflow_version: WorkflowVersion) => {
+            this.logger.debug('Workflow loaded', workflow_version);
+          }
+        );
+
         return;
+
+        if (
+          this.workflow_versions &&
+          this.workflow_versions.find(
+            (v) =>
+              v.uuid === wf.uuid &&
+              (v.version['version'] === wf.version ||
+                (v.version['is_latest'] && wf.version === 'latest'))
+          )
+        ) {
+          this.logger.warn('Workflow version already loaded');
+          return;
+        }
+        this.api.get_workflow(wf.uuid).subscribe((workflow) => {
+          this.api
+            .get_workflow_version(wf.uuid, wf.version, {
+              previous_versions: true,
+              ro_crate: true,
+              load_status: true,
+              load_suites: true,
+            })
+            .subscribe((workflow_version: WorkflowVersion) => {
+              let current_workflow = this.workflows.find(
+                (w) => w.uuid === wf.uuid
+              );
+              if (!current_workflow) {
+                current_workflow = workflow;
+                this.logger.debug(
+                  `Adding workflow ${workflow.uuid} to the list of workflows`
+                );
+                this.workflows.push(workflow);
+              } else {
+                this.logger.debug('The workflow already exists');
+              }
+              if (
+                !this.workflow_versions.find(
+                  (v) =>
+                    v.uuid === wf.uuid &&
+                    (v.version['version'] === wf.version ||
+                      (v.version['is_latest'] && wf.version === 'latest'))
+                )
+              ) {
+                current_workflow.addVersion(workflow_version, true);
+                current_workflow.currentVersion = workflow_version;
+                this.workflow_versions.push(workflow_version);
+                this.subjectWorkflows.next(this.workflows);
+                this.logger.warn('Current list of workflows', this.workflows);
+                this.logger.warn(
+                  'Current list of workflow versions',
+                  this.workflow_versions
+                );
+                this.logger.debug(
+                  'Workflow version loaded',
+                  wf,
+                  workflow_version.version,
+                  wf.version
+                );
+                this.toastService.clear();
+                this.toastService.success(
+                  `${workflow_version.version} (ver.${workflow_version.version['version']}) loaded!`,
+                  'Workflow added',
+                  { closeButton: true, timeOut: 2000 }
+                );
+              }
+            });
+        });
       }
-      this.api.get_workflow(wf.uuid).subscribe((workflow) => {
-        this.api
-          .get_workflow_version(wf.uuid, wf.version, {
-            previous_versions: true,
-            ro_crate: true,
-            load_status: true,
-            load_suites: true,
-          })
-          .subscribe((workflow_version: WorkflowVersion) => {
-            let current_workflow = this.workflows.find(
-              (w) => w.uuid === wf.uuid
-            );
-            if (!current_workflow) {
-              current_workflow = workflow;
-              this.logger.debug(
-                `Adding workflow ${workflow.uuid} to the list of workflows`
-              );
-              this.workflows.push(workflow);
-            } else {
-              this.logger.debug('The workflow already exists');
-            }
-            if (
-              !this.workflow_versions.find(
-                (v) =>
-                  v.uuid === wf.uuid &&
-                  (v.version['version'] === wf.version ||
-                    (v.version['is_latest'] && wf.version === 'latest'))
-              )
-            ) {
-              current_workflow.addVersion(workflow_version, true);
-              current_workflow.currentVersion = workflow_version;
-              this.workflow_versions.push(workflow_version);
-              this.subjectWorkflows.next(this.workflows);
-              this.logger.warn('Current list of workflows', this.workflows);
-              this.logger.warn(
-                'Current list of workflow versions',
-                this.workflow_versions
-              );
-              this.logger.debug(
-                'Workflow version loaded',
-                wf,
-                workflow_version.version,
-                wf.version
-              );
-              this.toastService.clear();
-              this.toastService.success(
-                `${workflow_version.name} (ver.${workflow_version.version['version']}) loaded!`,
-                'Workflow added',
-                { closeButton: true, timeOut: 2000 }
-              );
-            }
-          });
-      });
-    });
+    );
 
     this.api.onWorkflowVersionUpdate.subscribe(
       (workflowVersion: { uuid: string; version: string }) => {
@@ -351,6 +394,7 @@ export class AppService {
         wf,
         this.workflow_versions
       );
+      alert('onWorkflowVersionDeleted: ' + wf.uuid + ' - ' + wf.version);
       const workflow = this.workflows.find((w) => w.uuid === wf.uuid);
       if (!workflow) {
         this.logger.warn('Nothing to delete: workflow deleted yet', wf);
@@ -376,7 +420,7 @@ export class AppService {
         }
         this.loadWorkflowVersion(
           workflow,
-          nextVersion.name,
+          nextVersion.version,
           true,
           true,
           false
@@ -436,7 +480,7 @@ export class AppService {
       if (!this.isUserLogged()) this.logger.debug('No user logged');
       else {
         this.api.get_current_user().subscribe((user) => {
-          if (user) this.api.socketIO.join(user);
+          // if (user) this.api.socketIO.join(user);
         });
       }
     });
@@ -459,6 +503,7 @@ export class AppService {
   public get observableUser(): Observable<User> {
     return this.subjectUser.asObservable();
   }
+  x;
 
   public async checkIsUserLogged(): Promise<boolean> {
     return await this.auth.checkIsUserLogged();
@@ -508,6 +553,27 @@ export class AppService {
     return true;
   }
 
+  public refreshWorkflowVersionX(
+    workflow: {
+      uuid: string;
+      version: string;
+    },
+    notifyUpdate?: boolean
+  ): Observable<WorkflowVersion> {
+    this.updateLoadingStateOfWorkflow(workflow.uuid, true);
+    // Find existing workflow or create a new one
+
+    let w = this.workflows?.find((w) => w.uuid === workflow.uuid);
+    if (!w) {
+      w = new Workflow({ uuid: workflow.uuid });
+    }
+    return this.loadWorkflowVersion(w, workflow.version, true).pipe(
+      tap((workflow_version: WorkflowVersion) => {
+        if (notifyUpdate) this.subjectWorkflow.next(workflow_version);
+      })
+    );
+  }
+
   public async refreshWorkflowVersion(
     workflow: {
       uuid: string;
@@ -516,20 +582,35 @@ export class AppService {
     notifyUpdate?: boolean
   ): Promise<boolean> {
     this.updateLoadingStateOfWorkflow(workflow.uuid, true);
-    await this.api.cache.refreshCacheEntriesGroup(
-      JSON.stringify({
-        type: 'workflow',
-        uuid: workflow.uuid,
-      }),
-      false
-    );
-    await this.api.cache.refreshCacheEntriesGroup(
-      JSON.stringify({
-        type: 'workflow',
-        uuid: workflow.uuid,
-        version: workflow.version,
-      }),
-      notifyUpdate ?? true
+    // Find existing workflow or create a new one
+    let w = this.workflows?.find((w) => w.uuid === workflow.uuid);
+    if (!w) {
+      w = new Workflow({ uuid: workflow.uuid });
+    }
+    this.loadWorkflowVersion(w, workflow.version).subscribe(
+      (workflow_version: WorkflowVersion) => {
+        let w = this.workflows.find((w) => w.uuid === workflow.uuid);
+        if (!w) {
+          this.logger.warn(
+            'Workflow not found in the list of workflows',
+            workflow.uuid
+          );
+          w = new Workflow({ uuid: workflow.uuid });
+          this.workflows.push(w);
+        }
+        const isCurrentVersion =
+          w.currentVersion &&
+          w.currentVersion.version['version'] === workflow.version;
+        w.addVersion(workflow_version, isCurrentVersion);
+        const wv_index = this.workflow_versions.findIndex(
+          (wv) =>
+            wv.uuid === workflow.uuid &&
+            wv.version['version'] === workflow.version
+        );
+        if (wv_index >= 0) this.workflow_versions[wv_index] = workflow_version;
+        else this.workflow_versions.push(workflow_version);
+        this.logger.debug('Workflow data updated!', workflow_version);
+      }
     );
     this.updateLoadingStateOfWorkflow(workflow.uuid, false);
     return true;
@@ -568,6 +649,23 @@ export class AppService {
     return this.api.logout().then(() => {
       this.reset();
     });
+  }
+
+  public loadWorkflowStats(): Observable<AggregatedStatusStats> {
+    return this.api.get_aggregated_workflows_stats().pipe(
+      tap((data: AggregatedStatusStats) => {
+        this.logger.debug('Loaded aggregated workflow stats', data);
+        // Update internal state
+        this._aggregatedWorkflowStats = data;
+        // Notify observers
+        this.subjectWorkflowStats.next(data);
+        this._aggregatedWorkflowStats = data;
+      })
+    );
+  }
+
+  public get aggregatedWorkflowStats(): AggregatedStatusStats {
+    return this._aggregatedWorkflowStats;
   }
 
   public get currentUser(): User {
@@ -694,6 +792,14 @@ export class AppService {
     return this._observableWorkflow;
   }
 
+  public get observableWorkflowStatsCollection(): Observable<AggregatedStatusStatsCollection> {
+    return this._observableWorkflowStatsCollection;
+  }
+
+  public get observableWorkflowStats(): Observable<AggregatedStatusStats> {
+    return this._observableWorkflowStats;
+  }
+
   public get observableTestSuite(): Observable<Suite> {
     return this._observableTestSuite;
   }
@@ -711,12 +817,19 @@ export class AppService {
   }
 
   public decodeUrl(url: string) {
-    let data = JSON.parse(atob(url));
+    // Decode base64 with Unicode support
+    const binaryStr = atob(url);
+    const bytes = new Uint8Array(binaryStr.length);
+    for (let i = 0; i < binaryStr.length; i++) {
+      bytes[i] = binaryStr.charCodeAt(i);
+    }
+    const jsonStr = new TextDecoder().decode(bytes);
+    let data = JSON.parse(jsonStr);
     return data;
   }
 
   public subscribeWorkflow(w: WorkflowVersion): Observable<WorkflowVersion> {
-    return this.api.subscribeWorkflow(w).pipe(
+    return this.api._subscribeWorkflow(w).pipe(
       tap((wd: WorkflowVersion) => {
         this.logger.debug('Added subscription to workflow: ', wd);
       })
@@ -724,7 +837,7 @@ export class AppService {
   }
 
   public unsubscribeWorkflow(w: WorkflowVersion): Observable<WorkflowVersion> {
-    return this.api.unsubscribeWorkflow(w).pipe(
+    return this.api._unsubscribeWorkflow(w).pipe(
       tap((wd: WorkflowVersion) => {
         this.logger.debug('Removed subscription to workflow: ', wd);
       })
@@ -810,164 +923,481 @@ export class AppService {
       );
   }
 
+  initWorkflowList(
+    useCache: false,
+    filteredByUser: boolean = undefined,
+    includeSubScriptions: boolean = undefined,
+    page_size: number = undefined,
+    page: number = undefined
+  ): Observable<Workflow[]> {
+    let workflows: Workflow[] = [];
+
+    let workflowsStatus: WorkflowsLoadingStatus;
+
+    page = page > 0 ? page : 0;
+
+    this._workflows = [];
+
+    this.setLoadingWorkflows(true);
+
+    if (this._workflows && useCache) {
+      this.logger.debug('Using cached workflows', this._workflows);
+      this.subjectWorkflows.next(this._workflows);
+      return of(this._workflows);
+    }
+
+    // Load workflow Stats first
+    return this.loadWorkflowStats().pipe(
+      tap((stats) => {
+        this.logger.debug('Workflow stats loaded', stats);
+
+        workflowsStatus = new WorkflowsLoadingStatus(
+          this._aggregatedWorkflowStats.all
+        );
+        this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
+        this.subjectWorkflowStats.next(stats);
+        // this.subjectWo
+      }),
+      switchMap(() =>
+        this.api.get_workflows(
+          filteredByUser ?? this.isUserLogged(),
+          includeSubScriptions ?? this.isUserLogged(),
+          false,
+          true,
+          useCache,
+          page_size,
+          page
+        )
+      ),
+      map((data: any) => {
+        this.logger.info('Processing data page', data['page']);
+        data['items'].forEach((item: Workflow) => {
+          workflows.push(item);
+          // this._workflow_stats.add(item.currentVersion);
+          workflowsStatus.setLoaded(item);
+        });
+        this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
+        this.subjectWorkflows.next(workflows);
+
+        // Finalize loading
+        this.setLoadingWorkflows(false);
+
+        // Set loaded workflows as internal state
+        this._workflows = workflows;
+
+        return workflows;
+      })
+    );
+  }
+
   loadWorkflows(
     useCache = false,
     filteredByUser: boolean = undefined,
-    includeSubScriptions: boolean = undefined
-  ): Observable<any> {
-    // if (this.loadingWorkflows) return of(this);
-    // if (useCache && this._workflowsStats) {
-    //   this.logger.debug('Using cache', this._workflowsStats);
-    //   this.subjectWorkflows.next(this._workflowsStats);
-    //   return;
-    // }
-
+    includeSubScriptions: boolean = undefined,
+    page: number = undefined,
+    page_size: number = undefined
+  ): Observable<AggregatedStatusStatsCollection> {
     // Process workflow items
-    let stats = new AggregatedStatusStats();
+    let stats = this._workflow_stats;
+    if (!stats) {
+      stats = this._workflow_stats = new AggregatedStatusStatsCollection();
+    }
     let workflows: Workflow[] = [];
     let workflow_versions: WorkflowVersion[] = [];
 
-    let workflowsStatus: WorkflowsLoadingStatus = null;
-    this.subjectLoadingWorkflowsStatus.next(null);
+    let workflowsStatus: WorkflowsLoadingStatus = new WorkflowsLoadingStatus(
+      this._aggregatedWorkflowStats.all
+    );
+    // if (!workflowsStatus) {
+    //   workflowsStatus =
+    //   this._aggregatedWorkflowStats = workflowsStatus;
+    // }
+    this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
+    this.subjectWorkflowStatsCollection.next(stats);
 
+    page = page > 0 ? page : 0;
+
+    let loaded_pages = 0;
     this.setLoadingWorkflows(true);
+
     return this.api
       .get_workflows(
         filteredByUser ?? this.isUserLogged(),
         includeSubScriptions ?? this.isUserLogged(),
         false,
         true,
-        useCache
+        useCache,
+        page_size,
+        ++loaded_pages
       )
       .pipe(
-        map((data) => {
-          const wfs = data['items'] as Array<any>;
-          workflowsStatus = new WorkflowsLoadingStatus(wfs);
-          return wfs;
-        }),
-        mergeMap((w) => w),
-        map((wdata) => {
-          // const queries: Array<
-          //   Observable<{ workflow: Workflow; version: WorkflowVersion }>
-          // > = [];
+        tap((data: any) => {
+          this.logger.info('Processing data page', data['page']);
 
-          let workflow: Workflow = null;
-          // let workflow_version: WorkflowVersion = null;
-          // Load the latest workflow version from the back-end
-          // if cache is disabled or it has not been found
+          data['items'].forEach((item: Workflow) => {
+            // item.currentVersion = item.getVersion('latest');
+            workflows.push(item);
+            stats.add(item.currentVersion);
+            workflowsStatus.setLoaded(item);
+            this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
+          });
 
-          // this.setLoadingWorkflows(true);
-          let versions_data = wdata['versions'];
-          workflow = workflows.find((e) => e['uuid'] === wdata['uuid']);
-          if (!workflow) {
-            workflow = new Workflow(wdata);
-            workflows.push(workflow);
-          }
-          let vdata = versions_data
-            ? versions_data.find((v: { [x: string]: any }) => v['is_latest'])
-            : null;
-          this.logger.debug('VDATA', vdata);
-          return this.loadWorkflowVersion(
-            workflow,
-            wdata['latest_version'],
-            true,
-            useCache
-          ).pipe(
-            map((workflow_version: WorkflowVersion) => {
-              if (filteredByUser && includeSubScriptions)
-                workflow_version.subscriptions = workflow.getRawData()[
-                  'subscriptions'
-                ];
-              workflow.addVersion(workflow_version, true);
-              workflow_versions.push(workflow_version);
-              stats.add(workflow_version);
-              this.logger.debug(
-                'Data loaded for workflow',
-                workflow,
-                workflow_version.uuid,
-                workflow_versions,
-                stats
-              );
-              workflowsStatus.setLoaded(workflow.uuid);
-              this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
-              return {
-                workflow: workflow,
-                workflow_version: workflow_version,
-              };
-            }),
-            catchError((e) => {
-              workflowsStatus.setLoaded(workflow.uuid);
-              this.logger.error('Error loading workflow', e);
-              this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
-              return of(null);
-            })
-          );
-        }),
-        mergeMap((x) => x),
-        toArray(),
-        map((result) => {
-          this.logger.debug('Loaded workflows', result);
-          // alert('Workflows reloaded');
-          // const syncRequired: boolean = !this._workflows;
-          // if (syncRequired) {
-          //   if (this.syncTimeout) clearTimeout(this.syncTimeout);
-          //   this.syncTimeout = setTimeout(() => {
-          //     this.api.startSync();
-          //   }, 10000);
-          // }
-          this._workflows = workflows;
-          this._workflow_versions = workflow_versions;
-          this.subjectWorkflows.next(this._workflows);
+          // this._workflows = workflows;
+          // this._workflow_stats = stats;
+
+          this.subjectWorkflows.next(workflows);
+          this.subjectWorkflowStatsCollection.next(stats);
+
           this.setLoadingWorkflows(false);
-          return stats;
+
+          return workflows;
         })
       );
+
+    return;
+    const processPage = (data: any) => {
+      this.logger.info('Processing data page', data['page']);
+
+      data['items'].forEach((item: Workflow) => {
+        // item.currentVersion = item.getVersion('latest');
+        workflows.push(item);
+        stats.add(item.currentVersion);
+        workflowsStatus.setLoaded(item);
+        this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
+      });
+
+      this.subjectWorkflows.next(workflows);
+      this.subjectWorkflowStatsCollection.next(stats);
+
+      return workflows;
+    };
+
+    const loadPage = () =>
+      this.api.get_workflows(
+        filteredByUser ?? this.isUserLogged(),
+        includeSubScriptions ?? this.isUserLogged(),
+        false,
+        true,
+        useCache,
+        page_size,
+        ++loaded_pages
+      );
+
+    return defer(() => loadPage()).pipe(
+      tap(processPage),
+      map((data: any) => data?.items ?? []),
+      expand((items) =>
+        this.logger.info('Expanding to next page', items) &&
+        (items.length === 0 || loaded_pages == page)
+          ? EMPTY
+          : loadPage().pipe(
+              tap(processPage),
+              map((data: any) => data?.items ?? [])
+            )
+      ),
+      reduce((all, items) => [...all, ...items], [] as Workflow[]),
+      tap(() => {
+        this.logger.info('All pages processed');
+      }),
+      map((result) => {
+        this.logger.debug('Loaded workflows', result);
+        this._workflows = workflows;
+        this._workflow_versions = workflow_versions;
+        this.subjectWorkflows.next(this._workflows);
+        this.setLoadingWorkflows(false);
+        return stats;
+      })
+    );
   }
+
+  // loadWorkflowsX(
+  //   useCache = false,
+  //   filteredByUser: boolean = undefined,
+  //   includeSubScriptions: boolean = undefined
+  // ): Observable<any> {
+  //   // if (this.loadingWorkflows) return of(this);
+  //   // if (useCache && this._workflowsStats) {
+  //   //   this.logger.debug('Using cache', this._workflowsStats);
+  //   //   this.subjectWorkflows.next(this._workflowsStats);
+  //   //   return;
+  //   // }
+
+  //   // Process workflow items
+  //   let stats = new AggregatedStatusStats();
+  //   let workflows: Workflow[] = [];
+  //   let workflow_versions: WorkflowVersion[] = [];
+
+  //   let workflowsStatus: WorkflowsLoadingStatus = null;
+  //   this.subjectLoadingWorkflowsStatus.next(null);
+
+  //   const page_size = 2;
+
+  //   this.setLoadingWorkflows(true);
+  //   return this.api
+  //     .get_workflows(
+  //       filteredByUser ?? this.isUserLogged(),
+  //       includeSubScriptions ?? this.isUserLogged(),
+  //       false,
+  //       true,
+  //       useCache,
+  //       page_size,
+  //       1
+  //     )
+  //     .pipe(
+  //       map((data) => {
+  //         const wfs = data['items'] as Array<any>;
+  //         workflowsStatus = new WorkflowsLoadingStatus(wfs);
+  //         return wfs;
+  //       }),
+  //       mergeMap((w) => w),
+  //       map((wdata) => {
+  //         // const queries: Array<
+  //         //   Observable<{ workflow: Workflow; version: WorkflowVersion }>
+  //         // > = [];
+
+  //         let workflow: Workflow = null;
+  //         // let workflow_version: WorkflowVersion = null;
+  //         // Load the latest workflow version from the back-end
+  //         // if cache is disabled or it has not been found
+
+  //         // this.setLoadingWorkflows(true);
+  //         let versions_data = wdata['versions'];
+  //         workflow = workflows.find((e) => e['uuid'] === wdata['uuid']);
+  //         if (!workflow) {
+  //           workflow = new Workflow(wdata);
+  //           workflows.push(workflow);
+  //         }
+  //         let vdata = versions_data
+  //           ? versions_data.find((v: { [x: string]: any }) => v['is_latest'])
+  //           : null;
+  //         this.logger.debug('VDATA', vdata);
+  //         return this.loadWorkflowVersion(
+  //           workflow,
+  //           wdata['latest_version'],
+  //           true,
+  //           useCache
+  //         ).pipe(
+  //           map((workflow_version: WorkflowVersion) => {
+  //             if (filteredByUser && includeSubScriptions)
+  //               workflow_version.subscriptions = workflow.getRawData()[
+  //                 'subscriptions'
+  //               ];
+  //             workflow.addVersion(workflow_version, true);
+  //             workflow_versions.push(workflow_version);
+  //             stats.add(workflow_version);
+  //             this.logger.debug(
+  //               'Data loaded for workflow',
+  //               workflow,
+  //               workflow_version.uuid,
+  //               workflow_versions,
+  //               stats
+  //             );
+  //             workflowsStatus.setLoaded(workflow.uuid);
+  //             this.subjectWorkflow.next(workflow_version);
+  //             this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
+  //             return {
+  //               workflow: workflow,
+  //               workflow_version: workflow_version,
+  //             };
+  //           }),
+  //           catchError((e) => {
+  //             workflowsStatus.setLoaded(workflow.uuid);
+  //             this.logger.error('Error loading workflow', e);
+  //             this.subjectLoadingWorkflowsStatus.next(workflowsStatus);
+  //             return of(null);
+  //           })
+  //         );
+  //       }),
+  //       mergeMap((x) => x),
+  //       toArray(),
+  //       map((result) => {
+  //         this.logger.debug('Loaded workflows', result);
+  //         // alert('Workflows reloaded');
+  //         // const syncRequired: boolean = !this._workflows;
+  //         // if (syncRequired) {
+  //         //   if (this.syncTimeout) clearTimeout(this.syncTimeout);
+  //         //   this.syncTimeout = setTimeout(() => {
+  //         //     this.api.startSync();
+  //         //   }, 10000);
+  //         // }
+  //         this._workflows = workflows;
+  //         this._workflow_versions = workflow_versions;
+  //         this.subjectWorkflows.next(this._workflows);
+  //         this.setLoadingWorkflows(false);
+  //         return stats;
+  //       })
+  //     );
+  // }
 
   private updateLoadingStateOfWorkflow(uuid: string, loading: boolean) {
     this.loadingWorkflowMap[uuid] = loading;
     this.subjectLoadingWorkflow.next({ uuid: uuid, loading: loading });
   }
 
+  loadWorkflowVersions(
+    versions: WorkflowVersion[]
+  ): Observable<WorkflowVersion[]> {
+    if (!versions || versions.length === 0) {
+      return of([]);
+    }
+
+    const loadedVersions: WorkflowVersion[] = [];
+
+    const loadingsStatus: WorkflowsLoadingStatus = new WorkflowsLoadingStatus(
+      versions.length
+    );
+    this.subjectLoadingWorkflowsStatus.next(loadingsStatus);
+
+    this.setLoadingWorkflows(true);
+
+    return from(versions).pipe(
+      mergeMap((version) =>
+        this.loadWorkflowVersion(
+          version.workflow,
+          version.version['version'],
+          true,
+          true,
+          true
+        ).pipe(
+          tap((loadedVersion: WorkflowVersion) => {
+            loadedVersions.push(loadedVersion);
+            loadingsStatus.setLoaded({ uuid: loadedVersion.workflow.uuid });
+            this.subjectLoadingWorkflowsStatus.next(loadingsStatus);
+            this.logger.info('Loaded workflow version', loadedVersion);
+          }),
+          catchError((error) => {
+            this.logger.error('Error loading workflow version', version, error);
+            return of(null);
+          })
+        )
+      ),
+      toArray(),
+      map(() => {
+        this.logger.debug('All workflow versions loaded', loadedVersions);
+        this.setLoadingWorkflows(false);
+        return loadedVersions.filter((v) => v !== null);
+      })
+    );
+
+    // return defer(() => loadPage()).pipe(
+    //   tap(processPage),
+    //   map((data: any) => data?.items ?? []),
+    //   expand((items) =>
+    //     this.logger.info('Expanding to next page', items) &&
+    //     items.length === 0
+    //       ? EMPTY
+    //       : loadPage().pipe(
+    //           tap(processPage),
+    //           map((data: any) => data?.items ?? [])
+    //         )
+    //   ),
+    //   reduce((all, items) => [...all, ...items], [] as Workflow[]),
+    //   tap(() => {
+    //     this.logger.info('All pages processed');
+    //   }),
+    //   map((result) => {
+    //     this.logger.debug('Loaded workflows', result);
+    //     this._workflows = workflows;
+    //     this._workflow_versions = workflow_versions;
+    //     this.subjectWorkflows.next(this._workflows);
+    //     this.setLoadingWorkflows(false);
+    //     return stats;
+    //   })
+    // );
+  }
+
+  loadWorkflow(uuid: string): Observable<Workflow> {
+    let workflow = this.workflows
+      ? this.workflows.find((wf) => wf.uuid === uuid)
+      : null;
+    if (workflow) {
+      this.logger.debug('Using cached workflow', workflow);
+      return of(workflow);
+    }
+    return this.api.get_workflow(uuid).pipe(
+      map((workflow: Workflow) => {
+        if (this.workflows) this.workflows.push(workflow);
+        this.logger.info('Loaded workflow data:', workflow);
+        return workflow;
+      })
+    );
+  }
+
+  private getWorkflow(w: Workflow | { uuid: string }): Observable<Workflow> {
+    let workflow = this.workflows
+      ? this.workflows.find((wf) => wf.uuid === w.uuid)
+      : null;
+    if (workflow) {
+      this.logger.debug('Using cached workflow', workflow);
+      return of(workflow);
+    }
+    return this.api.get_workflow(w.uuid).pipe(
+      map((workflow: Workflow) => {
+        if (this.workflows) this.workflows.push(workflow);
+        this.logger.info('Loaded workflow data:', workflow);
+        return workflow;
+      })
+    );
+  }
+
   loadWorkflowVersion(
-    w: Workflow,
+    w: Workflow | { uuid: string },
     version: string = 'latest',
     status: boolean = false,
     useCache: boolean = true,
     notifyUpdate: boolean = true
   ): Observable<WorkflowVersion> {
     if (notifyUpdate) this.updateLoadingStateOfWorkflow(w.uuid, true);
-    return this.api
-      .get_workflow_version(w.uuid, version, {
-        previous_versions: true,
-        ro_crate: true,
-        load_status: status,
-        load_suites: true,
-        use_cache: useCache,
+
+    return this.getWorkflow(w).pipe(
+      switchMap((workflow: Workflow) => {
+        return this.api
+          .get_workflow_versionX(w.uuid, version, {
+            previous_versions: true,
+            ro_crate: true,
+            load_status: status,
+            load_suites: true,
+            load_instances: true,
+            load_builds: true,
+            builds_limit: 10,
+            use_cache: useCache,
+          })
+          .pipe(
+            map((workflow_version: WorkflowVersion) => {
+              // let workflow = this.workflows.find((wf) => wf.uuid === w.uuid);
+              if (!workflow) {
+                this.logger.warn(
+                  'Workflow not found in the list of workflows',
+                  w.uuid
+                );
+                workflow = new Workflow({ uuid: w.uuid });
+                this.workflows.push(workflow);
+              }
+
+              // alert('Workflow version loaded: ' + workflow_version.uuid);
+              this.logger.info(
+                'Loaded workflow version data:',
+                workflow_version
+              );
+              // Add the version to the workflow
+              workflow.addVersion(workflow_version);
+              // Set the loaded version as current version
+              workflow.currentVersion = workflow_version;
+              // Update the list of workflow versions
+              workflow_version.subscriptions = workflow.getRawData()[
+                'subscriptions'
+              ];
+              // Notify observers about the loaded workflow version data if enabled
+              if (notifyUpdate)
+                this.updateLoadingStateOfWorkflow(w.uuid, false);
+              // this.subjectWorkflows.next(this._workflows);
+              this.logger.debug('Workflow data updated!');
+              // Return the loaded workflow version
+              return workflow_version;
+            })
+          );
       })
-      .pipe(
-        map((workflow_version: WorkflowVersion) => {
-          this.logger.debug('Loaded workflow version data:', workflow_version);
-          w.addVersion(workflow_version);
-          if (
-            w.currentVersion &&
-            w.currentVersion.version['version'] === version
-          )
-            w.currentVersion = workflow_version;
-          // w.update(workflow_version);
-          // w.suites = wdata.suites;
-          workflow_version.subscriptions = w.getRawData()['subscriptions'];
-          // this.updateLoadingStateOfWorkflow(w.uuid, false);
-          if (notifyUpdate) this.updateLoadingStateOfWorkflow(w.uuid, false);
-          this.logger.debug('Workflow data updated!');
-          return workflow_version;
-        }),
-        finalize(() => {
-          setTimeout(() => {
-            // this.updateLoadingStateOfWorkflow(w.uuid, false);
-          }, 500);
-        })
-      );
+    );
   }
 
   public selectWorkflowVersion(uuid: string, version: string = 'latest') {
@@ -986,11 +1416,14 @@ export class AppService {
       this._selectWorkflowVersion(this._workflow);
     } else if (!this._workflow_versions) {
       this.api
-        .get_workflow_version(uuid, version, {
+        .get_workflow_versionX(uuid, version, {
           previous_versions: true,
           ro_crate: true,
           load_status: true,
           load_suites: true,
+          load_instances: true,
+          load_builds: true,
+          builds_limit: 10,
         })
         .subscribe(
           (w: WorkflowVersion) => {
@@ -1045,44 +1478,50 @@ export class AppService {
         authorization
       )
       .pipe(
-        map((data) => {
-          return data;
-          // return this.api
-          //   .get_workflow_version(data['uuid'], version, {
-          //     previous_versions: false,
-          //     ro_crate: true,
-          //     load_status: true,
-          //     load_suites: true,
-          //   })
-          //   .pipe(
-          //     map((workflow_version: WorkflowVersion) => {
-          //       this.logger.debug(
-          //         'Registered Workflow RO-Crate:',
-          //         workflow_version
-          //       );
-          //       this.setLoadingWorkflows(false);
-          //       return workflow_version;
-          //       // this._workflow_versions.push(workflow_version);
-          //       // this.logger.debug('Workflow data loaded!');
-          //       // let workflow: Workflow = this.findWorkflow(uuid);
-          //       // if (!workflow) {
-          //       //   this.api
-          //       //     .get_workflow(uuid)
-          //       //     .subscribe((workflow: Workflow) => {
-          //       //       workflow.addVersion(workflow_version, true);
-          //       //       this._workflows.push(workflow);
-          //       //       this.subjectWorkflows.next(this._workflows);
-          //       //       this.setLoadingWorkflows(false);
-          //       //     });
-          //       // } else {
-          //       //   workflow.addVersion(workflow_version, true);
-          //       //   this.subjectWorkflows.next(this._workflows);
-          //       //   this.setLoadingWorkflows(false);
-          //       // }
-          //       // return workflow_version;
-          //     })
-          //   );
+        tap((data) => {
+          this.logger.warn('Data of registered workflow', data);
         })
+        // map((data: Observable<any>) => {
+        //   return data.subscribe((data) => {
+        //     this.logger.warn('Data of registered workflow', data);
+        //     return data;
+        //   });
+        //   // return this.api
+        //   //   .get_workflow_version(data['uuid'], version, {
+        //   //     previous_versions: false,
+        //   //     ro_crate: true,
+        //   //     load_status: true,
+        //   //     load_suites: true,
+        //   //   })
+        //   //   .pipe(
+        //   //     map((workflow_version: WorkflowVersion) => {
+        //   //       this.logger.debug(
+        //   //         'Registered Workflow RO-Crate:',
+        //   //         workflow_version
+        //   //       );
+        //   //       this.setLoadingWorkflows(false);
+        //   //       return workflow_version;
+        //   //       // this._workflow_versions.push(workflow_version);
+        //   //       // this.logger.debug('Workflow data loaded!');
+        //   //       // let workflow: Workflow = this.findWorkflow(uuid);
+        //   //       // if (!workflow) {
+        //   //       //   this.api
+        //   //       //     .get_workflow(uuid)
+        //   //       //     .subscribe((workflow: Workflow) => {
+        //   //       //       workflow.addVersion(workflow_version, true);
+        //   //       //       this._workflows.push(workflow);
+        //   //       //       this.subjectWorkflows.next(this._workflows);
+        //   //       //       this.setLoadingWorkflows(false);
+        //   //       //     });
+        //   //       // } else {
+        //   //       //   workflow.addVersion(workflow_version, true);
+        //   //       //   this.subjectWorkflows.next(this._workflows);
+        //   //       //   this.setLoadingWorkflows(false);
+        //   //       // }
+        //   //       // return workflow_version;
+        //   //     })
+        //   //   );
+        // })
       );
   }
 
@@ -1162,20 +1601,85 @@ export class AppService {
           const versionIndex = workflow.findIndex(workflow_version);
           this.logger.debug('Version index: ', versionIndex);
           if (versionIndex > -1) {
-            this._workflow_versions.splice(versionIndex, 1);
+            // Remove the workflow version from the internal list
+            // this._workflow_versions.splice(versionIndex, 1);
+            // Remove the version from the workflow
+            // workflow.removeVersion(workflow_version);
+            this.logger.debug(
+              'Workflow versions after deletion: ',
+              workflow.versions
+            );
+
+            // Notify observers about the updated workflows list
+            // this.subjectWorkflowVersions.next(this._workflow_versions);
+            // this.subjectWorkflows.next(this._workflows);
+
+            // If the deleted version was the current version, set the next available version as current
+            if (workflow.versions.length > 1) {
+              let nextVersionDescriptor: WorkflowVersionDescriptor = workflow.pickVersion(
+                [workflow_version.version['version']]
+              );
+              this.logger.debug('Next version: ', nextVersionDescriptor);
+              workflow.currentVersion = workflow.getVersion(
+                nextVersionDescriptor ? nextVersionDescriptor.version : null
+              );
+              this.logger.debug(
+                'Current version after deletion: ',
+                workflow.currentVersion
+              );
+            }
+
+            // Check if the deleted version was the only version
+            if (workflow.versions.length === 1) {
+              // alert('Removing workflow as it had only one version');
+              // Remove the workflow from the internal list
+              const workflowIndex = this.workflows.findIndex(
+                (w) => w.uuid === workflow.uuid
+              );
+              // alert('Workflow index: ' + workflowIndex);
+              if (workflowIndex > -1) {
+                // alert("Workflow length before removal: " + this._workflows.length);
+                this._workflows.splice(workflowIndex, 1);
+                // alert("Workflow length after removal: " + this._workflows.length);
+                // Notify observers about the updated workflows list
+                this.subjectWorkflows.next(this._workflows);
+                this.logger.debug(
+                  'Workflow removed as it had no more versions'
+                );
+                return wd;
+              }
+            }
+          }
+
+          // Notify observers about the updated workflows list
+          // this.subjectWorkflows.next(this._workflows);
+          this.logger.debug('Workflow removed as it had no more versions');
+          return wd;
+
+          // If the deleted version was the current version, set the next available version as current
+          if (workflow.versions.length === 0) {
             let nextVersionDescriptor: WorkflowVersionDescriptor = workflow.pickVersion(
               [workflow_version.version['version']]
             );
             this.logger.debug('Next version: ', nextVersionDescriptor);
+            workflow.currentVersion = workflow.getVersion(
+              nextVersionDescriptor ? nextVersionDescriptor.version : null
+            );
+            this.logger.debug(
+              'Current version after deletion: ',
+              workflow.currentVersion
+            );
+
             if (nextVersionDescriptor) {
+              this.logger.debug('Next version: ', nextVersionDescriptor);
               this.loadWorkflowVersion(
                 workflow,
-                nextVersionDescriptor.name
+                nextVersionDescriptor.version
               ).subscribe(
                 (wv: WorkflowVersion) => {
                   workflow.removeVersion(workflow_version);
                   workflow.addVersion(wv, true); //, true);
-                  this.subjectWorkflows.next(this._workflows);
+                  // this.subjectWorkflows.next(this._workflows);
                 },
                 catchError((e) => {
                   this.setLoadingWorkflows(false);
@@ -1213,7 +1717,7 @@ export class AppService {
         this.logger.debug('Version index: ', workflowIndex);
         if (workflowIndex > -1) {
           this._workflows.splice(workflowIndex, 1);
-          this.subjectWorkflows.next(this._workflows);
+          // this.subjectWorkflows.next(this._workflows);
           this.logger.debug('Workflow removed');
         } else {
           this.logger.warn('Workflow not found', workflow);
@@ -1249,7 +1753,7 @@ export class AppService {
     return this.api.changeWorkflowVisibility(w);
   }
 
-  public isEditable(workflow: WorkflowVersion): boolean {
+  public isEditable(workflow: WorkflowVersion | any): boolean {
     if (!this.currentUser || !workflow || !workflow.submitter) {
       return false;
     }

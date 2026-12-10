@@ -20,7 +20,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-import * as deepEqual from 'deep-equal';
+// Helper function for deep equality comparison
+const deepEqual = (a: any, b: any): boolean => JSON.stringify(a) === JSON.stringify(b);
 import { Logger, LoggerManager } from '../../logging';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { CacheRefreshStatus } from './cache.model';
@@ -61,6 +62,10 @@ export function getTimeStamp(date?: Date): number {
 }
 
 async function getCache(cacheName: string): Promise<Cache | null> {
+  if (typeof caches === 'undefined') {
+    logger.debug(`Cache Storage API unavailable; skipping cache '${cacheName}'`);
+    return null;
+  }
   return caches
     .open(cacheName)
     .then((cache) => cache)

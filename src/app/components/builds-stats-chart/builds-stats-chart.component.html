@@ -1,0 +1,118 @@
+<div class="builds-chart-container" *ngIf="processedBuilds.length > 0">
+  <div class="chart-header" *ngIf="showTitle">
+    <h4 class="chart-title">Latest Test Builds</h4>
+  </div>
+
+  <div class="chart-content">
+    <!-- Y-axis label -->
+    <div class="y-axis-label">duration [hh:mm:ss]</div>
+
+    <!-- Chart area -->
+    <div class="chart-area">
+      <!-- Grid lines -->
+      <div class="grid-lines">
+        <div class="grid-line" style="bottom: 0%"></div>
+        <div class="grid-line" style="bottom: 25%"></div>
+        <div class="grid-line" style="bottom: 50%"></div>
+        <div class="grid-line" style="bottom: 75%"></div>
+        <div class="grid-line" style="bottom: 100%"></div>
+      </div>
+
+      <!-- Reference lines (min, avg, max) -->
+      <div
+        class="ref-line min-line"
+        [style.bottom.%]="(stats.min / stats.max) * 100"
+        *ngIf="stats.max > 0"
+      >
+        <span class="ref-label">min</span>
+      </div>
+      <div
+        class="ref-line avg-line"
+        [style.bottom.%]="(stats.avg / stats.max) * 100"
+        *ngIf="stats.max > 0"
+      >
+        <span class="ref-label">avg</span>
+      </div>
+      <div
+        class="ref-line max-line"
+        [style.bottom.%]="100"
+        *ngIf="stats.max > 0"
+      >
+        <span class="ref-label">max</span>
+      </div>
+
+      <!-- Bars -->
+      <div class="bars-container">
+        <div
+          class="bar-wrapper"
+          *ngFor="let build of processedBuilds; let i = index"
+          [title]="getTooltip(build)"
+        >
+          <div
+            class="bar"
+            [style.height.%]="getBarHeight(build.duration)"
+            [style.background-color]="getBarColor(build.status)"
+          ></div>
+          <div class="bar-label">{{ build.name }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- X-axis -->
+    <div class="x-axis">
+      <span
+        class="x-label"
+        *ngFor="let build of processedBuilds; let i = index"
+        >{{ i + 1 }}</span
+      >
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="chart-legend">
+    <div class="legend-item">
+      <span class="legend-dot" style="background-color: #1f8787"></span>
+      <span>passed</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot" style="background-color: #ffc107"></span>
+      <span>error</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot" style="background-color: #dc3545"></span>
+      <span>failed</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot" style="background-color: #fd7e14"></span>
+      <span>waiting</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot" style="background-color: #17a2b8"></span>
+      <span>running</span>
+    </div>
+    <div class="legend-item">
+      <span class="legend-dot" style="background-color: #6c757d"></span>
+      <span>aborted</span>
+    </div>
+  </div>
+
+  <!-- Stats summary -->
+  <div class="stats-summary">
+    <div class="stat-item">
+      <span class="stat-label">Min:</span>
+      <span class="stat-value">{{ formatDuration(stats.min) }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Avg:</span>
+      <span class="stat-value">{{ formatDuration(stats.avg) }}</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-label">Max:</span>
+      <span class="stat-value">{{ formatDuration(stats.max) }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="no-data" *ngIf="processedBuilds.length === 0">
+  <p>No builds available</p>
+</div>

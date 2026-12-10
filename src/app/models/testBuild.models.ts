@@ -24,20 +24,32 @@ import { InstanceStats, StatusStatsItem } from './stats.model';
 import { TestInstance } from './testInstance.models';
 
 export class TestBuild extends StatusStatsItem {
-  public uuid: string;
-  public build_id: string;
-  public suite_uuid: string;
-  public instance: TestInstance;
-  public duration: number;
-  private links: [];
+  public uuid!: string;
+  public build_id!: string;
+  public suite_uuid!: string;
+  public instance!: TestInstance;
+  public duration!: number;
+  private links: [] = [];
 
   constructor(public testInstance: TestInstance, rawData: object) {
     super(rawData);
     this.name = this.build_id;
+    // Map links from rawData
+    this.links = rawData['links'] || [];
   }
 
-  getStatus(): string {
-    return this.status;
+  public getStatus(): string {
+    if (this.status) {
+      if (typeof this.status === 'string') return this.status;
+      if (typeof this.status === 'object') {
+        if ('aggregate_test_status' in this.status) {
+          return this.status['aggregate_test_status'];
+        } else if ('status' in this.status) {
+          return this.status['status'];
+        }
+      }
+    }
+    return 'unknown';
   }
 
   public get latestTestInstanceBuilds(): InstanceStats {
@@ -52,5 +64,17 @@ export class TestBuild extends StatusStatsItem {
 
   public get externalLink() {
     return this.links && 'origin' in this.links ? this.links['origin'] : null;
+  }
+
+  public get htmlLink() {
+    return TestBuild.getHtmlLink(this);
+  }
+
+  public static getHtmlLink(testBuild: any): string | null {
+    if (!testBuild || !testBuild.links || !('origin' in testBuild.links)) {
+      return null;
+    }
+    const origin = testBuild.links['origin'];
+    return (origin as string).replace('api.github.com/repos', 'github.com');
   }
 }

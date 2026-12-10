@@ -47,6 +47,7 @@ import { formatDuration } from 'src/app/utils/shared/utils';
   templateUrl: './stats-bar-chart.component.html',
   styleUrls: ['./stats-bar-chart.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class StatsBarChartComponent
   implements OnInit, OnChanges, AfterViewChecked {
@@ -63,16 +64,16 @@ export class StatsBarChartComponent
 
   basicOptions: any;
 
-  basicDatasets: Array<any>;
+  basicDatasets: Array<any> = [];
 
   // duration stsatistics
-  minDuration: number;
-  maxDuration: number;
-  averageDuration: number;
+  minDuration: number = 0;
+  maxDuration: number = 0;
+  averageDuration: number = 0;
 
-  subscription: Subscription;
+  subscription?: Subscription;
 
-  public selectedObject: StatusStatsItem;
+  public selectedObject?: StatusStatsItem;
 
   public barChartData: ChartDataset[] = [];
 
@@ -100,7 +101,14 @@ export class StatsBarChartComponent
 
   ngOnChanges(changes: SimpleChanges): void {
     this.zone.runOutsideAngular(() => {
-      this.initializeDatasets();
+      try {
+        this.initializeDatasets();
+      } catch (error) {
+        this.logger.error(
+          'StatsBarChart - Error in initializeDatasets:',
+          error
+        );
+      }
     });
   }
 
@@ -114,7 +122,6 @@ export class StatsBarChartComponent
 
   public getItemTestBuild(tooltipItem: any, data: ChartData): TestBuild {
     if (!tooltipItem || !data) return null;
-    this.logger.debug('item, data', tooltipItem, data);
     let index = tooltipItem['datasetIndex'];
     return this.stats[index] as TestBuild;
   }
@@ -124,6 +131,17 @@ export class StatsBarChartComponent
       interaction: {
         intersect: true,
         mode: 'nearest',
+      },
+      onClick: (event: any, elements: any[]) => {
+        if (elements && elements.length > 0) {
+          const element = elements[0];
+          const dataset = this.basicDatasets[element.datasetIndex];
+          const item = dataset.builds[element.index];
+          if (item) {
+            this.selectedObject = item;
+            this.selectedItem.emit(this.selectedObject);
+          }
+        }
       },
       plugins: {
         title: {
@@ -154,12 +172,10 @@ export class StatsBarChartComponent
           position: 'bottom',
           align: 'center',
           onClick: (e, legendItem) => {
-            this.logger.debug('legend click event', e);
-            this.logger.debug('legendItem', legendItem);
+            // alert("Selected legend item: " + legendItem.text);
             // const build = this.getTestBuildByName(legendItem.text);
             // this.selectedItem.emit(build);
             const dataset = this.basicDatasets[legendItem.datasetIndex];
-            this.logger.debug('click on dataset legend', dataset);
             dataset.hidden = !dataset.hidden;
             e.chart.update();
           },
@@ -174,7 +190,6 @@ export class StatsBarChartComponent
           footerFont: { weight: 'normal', color: 'gray' },
           callbacks: {
             title: (tooltipItem: Array<any>) => {
-              this.logger.debug('tooltipItem', tooltipItem);
               // extract the index of the dataset (fix ts2532)
               const datasetIndex = tooltipItem[0].datasetIndex;
               // get the dataset by index
@@ -190,7 +205,6 @@ export class StatsBarChartComponent
               return `⌛️ ${tooltipItem[0].dataset.label}`;
             },
             label: (tooltipItem: any) => {
-              // this.logger.warn('tooltipItem', tooltipItem);
               if (tooltipItem.raw === null) return;
               // extract the index of the dataset (fix ts2532)
               const dataIndex = tooltipItem.dataIndex;
@@ -203,7 +217,6 @@ export class StatsBarChartComponent
             },
 
             labelColor: (tooltipItem: any) => {
-              this.logger.warn('tooltipItem', tooltipItem);
               // extract the index of the dataset (fix ts2532)
               const dataIndex = tooltipItem.dataIndex;
               // get the dataset by index
@@ -314,10 +327,17 @@ export class StatsBarChartComponent
   initializeDatasets() {
     this.basicDatasets = [];
 
-    const datasets = [];
+    // Sort builds ascending (oldest first) so the last bar is the most recent
+    const sortedStats = [...this.stats].sort((a: any, b: any) => {
+      const timeA = a.timestamp || a.created || 0;
+      const timeB = b.timestamp || b.created || 0;
+      return timeA - timeB;
+    });
+
+    const datasets: any[] = [];
     for (const statusType in this.colorMap) {
       const dataset = {
-        builds: [...this.stats],
+        builds: sortedStats,
         get data(): [] {
           return this['builds'].map((b: TestBuild) =>
             [statusType].find((s) => s === b.status) ? b.duration : null
@@ -343,11 +363,11 @@ export class StatsBarChartComponent
     }
 
     const builds = [...this.stats];
-    const values = datasets[0].data.filter((d) => d > 0);
+    const values = datasets[0].data.filter((d: any) => d > 0);
     const minDuration = (this.minDuration = Math.min(...values));
     const maxDuration = (this.maxDuration = Math.max(...values));
     const averageDuration = (this.averageDuration =
-      values.reduce((a, b) => a + b, 0) / values.length);
+      values.reduce((a: any, b: any) => a + b, 0) / values.length);
 
     this.logger.debug('Builds: ', builds);
     this.logger.debug('Dataset: ', values);
@@ -422,7 +442,7 @@ export class StatsBarChartComponent
     ];
 
     this.basicData = {
-      labels: this.stats.map((s) => s.name),
+      labels: sortedStats.map((s) => s.name),
       datasets: this.basicDatasets,
     };
   }
@@ -439,8 +459,8 @@ export class StatsBarChartComponent
     let item = dataset.builds[el.index];
     this.logger.debug('Chart item clicked', item);
     this.selectedObject = item;
+    this.logger.debug('Selected test build: ', item);
     if (!item) return;
-
     this.selectedItem.emit(this.selectedObject);
   }
 

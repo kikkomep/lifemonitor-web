@@ -22,6 +22,8 @@ SOFTWARE.
 
 import {
   Component,
+  computed,
+  effect,
   ElementRef,
   HostListener,
   OnDestroy,
@@ -33,18 +35,21 @@ import { AppConfigService } from './../../../../utils/services/config.service';
 
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { User } from 'src/app/models/user.modes';
 import { Logger, LoggerManager } from 'src/app/utils/logging';
 import { AppService } from 'src/app/utils/services/app.service';
+import { UserContextService } from 'src/app/utils/services/userctx.service';
 
 @Component({
   selector: 'app-user-dropdown-menu',
   templateUrl: './user-dropdown-menu.component.html',
   styleUrls: ['./user-dropdown-menu.component.scss'],
+  standalone: false,
 })
 export class UserDropdownMenuComponent implements OnInit, OnDestroy {
-  public user: User;
+  // public user: User;
   private userSubscription: Subscription;
+
+  readonly user = computed(() => this.userCtx.user());
 
   // initialize logger
   private logger: Logger = LoggerManager.create('UserDropdownMenuComponent');
@@ -62,16 +67,30 @@ export class UserDropdownMenuComponent implements OnInit, OnDestroy {
     private config: AppConfigService,
     private router: Router,
     private elementRef: ElementRef,
-    private renderer: Renderer2
-  ) {}
+    private renderer: Renderer2,
+    private userCtx: UserContextService
+  ) {
+    effect(() => {
+      this.logger.debug(
+        'UserDropdownMenuComponent - user context changed:',
+        this.user()
+      );
+      if (this.userCtx.user() == null) {
+        this.hideDropdownMenu();
+      } else {
+        this.logger.debug('User is logged in:', this.user());
+      }
+    });
+  }
 
   ngOnInit(): void {
-    this.userSubscription = this.appService.observableUser.subscribe(
-      (user: User) => {
-        this.user = user;
-        this.logger.debug('Current user', user, this.appService.isUserLogged());
-      }
-    );
+    this.logger.debug('UserDropdownMenuComponent initialized');
+    // this.userSubscription = this.appService.observableUser.subscribe(
+    //   (user: User) => {
+    //     this.user = user;
+    //     this.logger.debug('Current user', user, this.appService.isUserLogged());
+    //   }
+    // );
   }
 
   ngOnDestroy(): void {

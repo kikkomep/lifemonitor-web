@@ -21,9 +21,16 @@ SOFTWARE.
 */
 
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { ApplicationRef, Injectable } from '@angular/core';
 
-import { BehaviorSubject, from, Observable, Subject, Subscription } from 'rxjs';
+import {
+  BehaviorSubject,
+  from,
+  Observable,
+  Subject,
+  Subscription,
+  tap,
+} from 'rxjs';
 import { Job } from 'src/app/models/job.model';
 import { Logger, LoggerManager } from '../../logging';
 import { ApiSocket } from '../../shared/api-socket';
@@ -40,6 +47,9 @@ import { CacheRefreshStatus } from './cache.model';
 
 declare var $: any;
 
+const enableWorker = false
+
+
 // Reference to subject worker: always notify the last inizialited worker
 const workerSubject = new BehaviorSubject<Worker>(null);
 
@@ -48,8 +58,8 @@ const _logger = LoggerManager.create('WorkerLogger');
 
 // reference to the active cache worker
 let worker: Worker = null;
-if (typeof Worker !== 'undefined') {
-  // Create a new
+if (typeof Worker !== 'undefined' && enableWorker) {
+  // Create a new  
   worker = new Worker(new URL('./cache.worker', import.meta.url));
   worker.onmessage = ({ data }) => {
     _logger.debug(`page got message: ${data}`);
@@ -116,7 +126,8 @@ export class CachedHttpClientService {
     private http: HttpClient,
     private config: AppConfigService,
     private dialog: InputDialogService,
-    private authService: AuthService // private socket: ApiSocketService
+    private authService: AuthService, // private socket: ApiSocketService
+    private appRef: ApplicationRef
   ) {
     // this.syncInterval = Number(this.config.getConfig()['syncInterval']);
   }
@@ -143,9 +154,9 @@ export class CachedHttpClientService {
     });
 
     // setup network listener
-    this.setUpWorkerMessageHandler(worker);
-    this.socket = new ApiSocket(this.config, this, worker);
-    this.socket.connect();
+    // this.setUpWorkerMessageHandler(worker);
+    // this.socket = new ApiSocket(this.config, this, worker, this.appRef);
+    // this.socket.connect();
 
     this.cache.onCacheEntryUpdated = (
       request: CachedRequest,
@@ -197,11 +208,11 @@ export class CachedHttpClientService {
   private setupNetworkListener() {
     this.isOnline = navigator.onLine;
     window.addEventListener('offline', () => {
-      alert('Offline');
+      //alert('Offline');
       this.isOnline = false;
     });
     window.addEventListener('online', () => {
-      alert('OnLine');
+      //alert('OnLine');
       this.isOnline = true;
     });
   }
@@ -350,6 +361,23 @@ export class CachedHttpClientService {
       headers: headers,
     };
     this.logger.debug('Cache request headers', init);
+    const x = {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": headers['Authorization'],
+      },
+      withCredentials: true
+    };
+    return this.http.get<T>(url, options).pipe(
+      tap((data: T) => {
+        // this.logger.error('GET response data', url, data, x);
+        return data;
+      })
+    );
+    // return from(
+
+    // )
     return from(
       this.cache
         .fetch(input.toString(), init, false)
@@ -410,6 +438,7 @@ export class CachedHttpClientService {
   }
 
   public startSync() {
+    // alert('Starting sync called');
     if (!this._skipInitialSync) {
       this.cache.isEmpty().then((empty) => {
         if (!empty) return this.socketIO?.sync();

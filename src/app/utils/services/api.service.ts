@@ -21,15 +21,34 @@ SOFTWARE.
 */
 
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 
-import { forkJoin, from, Observable, of, Subject, throwError } from 'rxjs';
-import { catchError, map, mergeMap, retry, tap } from 'rxjs/operators';
+import {
+  forkJoin,
+  from,
+  Observable,
+  of,
+  Subject,
+  Subscription,
+  throwError,
+  timer,
+} from 'rxjs';
+import {
+  catchError,
+  finalize,
+  map,
+  mergeMap,
+  retry,
+  switchMap,
+  takeWhile,
+  tap,
+} from 'rxjs/operators';
 import { Job } from 'src/app/models/job.model';
 import { UserNotification } from 'src/app/models/notification.model';
 import { Registry, RegistryWorkflow } from 'src/app/models/registry.models';
 import {
   AggregatedStatusStats,
+  AggregatedStatusStatsCollection,
   InstanceStats,
   Status,
 } from 'src/app/models/stats.model';
@@ -37,7 +56,11 @@ import { Suite } from 'src/app/models/suite.models';
 import { TestBuild } from 'src/app/models/testBuild.models';
 import { TestInstance } from 'src/app/models/testInstance.models';
 import { User } from 'src/app/models/user.modes';
-import { Workflow, WorkflowVersion } from 'src/app/models/workflow.model';
+import {
+  Workflow,
+  WorkflowSubscription,
+  WorkflowVersion,
+} from 'src/app/models/_workflow.model';
 import { v4 as uuidv4 } from 'uuid';
 import { Logger, LoggerManager } from '../logging';
 import { ApiSocket } from '../shared/api-socket';
@@ -45,6 +68,9 @@ import { AuthService } from './auth.service';
 import { CacheManager, FetchError } from './cache/cache-manager';
 import { CachedHttpClientService } from './cache/cachedhttpclient.service';
 import { AppConfigService } from './config.service';
+import { SseServiceOldVersion } from './sse-old.service';
+import { LocalWorkflowROCrateDTO } from 'src/app/models/dto/register-workflow.dto';
+import { SseService } from './sse.service';
 
 const MAX_RETRIES = 0;
 
@@ -82,7 +108,8 @@ export class ApiService {
     private http: HttpClient,
     private config: AppConfigService,
     private cachedHttpClient: CachedHttpClientService,
-    private authService: AuthService
+    private authService: AuthService,
+    private ngZone: NgZone
   ) {
     this.logger.debug('API Service created');
     // propagate cache events
@@ -264,6 +291,19 @@ export class ApiService {
       ]);
       return true;
     });
+  }
+
+  get_aggregated_workflows_stats(): Observable<AggregatedStatusStats> {
+    return this.doGet<AggregatedStatusStats>('/stats/workflows/status', {
+      cacheEntry: 'aggregatedWorkflowsStats',
+      cacheTTL: 10,
+    }).pipe(
+      retry(MAX_RETRIES),
+      map((data) => {
+        this.logger.debug('Data aggregated workflows stats', data);
+        return new AggregatedStatusStats(data);
+      })
+    );
   }
 
   get_current_user(): Observable<User> {
@@ -458,6 +498,7 @@ export class ApiService {
       .pipe(
         retry(MAX_RETRIES),
         map((data: { meta: { modified: number } }) => {
+          this.logger.warn('Workflow name updated', data);
           this.refreshWorkflow(
             workflow.uuid,
             workflow.currentVersion.version['version']
@@ -538,6 +579,80 @@ export class ApiService {
       );
   }
 
+  private handleRegistrationJobEvents(job: any): Observable<Job> {
+    const sseService = new SseService();
+    const sseId = 'jobReg-' + job.job_id;
+    return sseService
+      .connect(this.apiBaseUrl + '/jobs/' + job.job_id + '/events', sseId)
+      .pipe(
+        map((message) => {
+          this.logger.warn('SSE message for workflow registration', message);
+          const job_data = message['data'];
+          if (job_data['status'] === 'completed') {
+            sseService.disconnect(sseId);
+          }
+          return job_data as Job;
+        }),
+        catchError((error) => {
+          this.logger.error('Error during job event streaming', error);
+          return throwError(() => error);
+        }),
+        finalize(() => {
+          sseService.disconnect(sseId);
+        })
+      );
+  }
+
+  public registerLocalWorkflowROCrate(
+    workflow: LocalWorkflowROCrateDTO
+  ): Observable<any> {
+    const data = { ...workflow, async: true };
+    data['name'] = workflow.name || ''; // To avoid null name
+    return this.http
+      .post(
+        this.apiBaseUrl + '/users/current/workflows',
+        data,
+        this.get_http_options()
+      )
+      .pipe(
+        switchMap((wf_data) => {
+          this.logger.debug('Workflow registered', wf_data);
+          return this.handleRegistrationJobEvents(wf_data as Job);
+        })
+      );
+  }
+
+  registerRegistryWorkflowROCrate(
+    workflow: RegistryWorkflow,
+    version: string = null,
+    name: string = null,
+    is_public: boolean = false
+  ): Observable<object> {
+    const data = {
+      identifier: workflow.identifier,
+      name: name,
+      version: version,
+      public: is_public,
+      uuid: uuidv4(),
+      async: true,
+    };
+    return this.http
+      .post(
+        this.apiBaseUrl +
+          '/registries/' +
+          workflow.registry.uuid +
+          '/workflows',
+        data,
+        this.get_http_options()
+      )
+      .pipe(
+        switchMap((wf_data) => {
+          this.logger.debug('Workflow registered', wf_data);
+          return this.handleRegistrationJobEvents(wf_data as Job);
+        })
+      );
+  }
+
   registerWorkflowRoCrate(
     uuid: string,
     version: string,
@@ -561,14 +676,62 @@ export class ApiService {
     if (is_public) data['public'] = is_public;
     if (authorization) data['authorization'] = authorization;
     return this.http
-      .post(
-        this.apiBaseUrl + '/users/current/workflows',
-        data,
-        this.get_http_options()
-      )
+      .post(this.apiBaseUrl + '/users/current/workflows', data, {
+        // observe: "response",
+        ...this.get_http_options(),
+      })
       .pipe(
         map((wf_data) => {
-          this.logger.debug('Workflow registered', wf_data);
+          // this.logger.warn("Location header", wf_data.headers.get('Location'));
+          // this.logger.warn('Workflow registered', wf_data.headers, wf_data.body);
+          this.logger.warn('Workflow registered', wf_data);
+
+          // Example registration response:
+          //  {
+          //    "uuid": "c4f6e2e1-B3D1-4E2F-8E7A-1234567890ab",
+          //    "version": "1.0.0",
+          //    "job_id": "8709bdbb-9e94-45c4-88cc-0cbc91364b3e"
+          //    "created": 1769072359.007655,
+          //    "modified": 1769072359.007681
+          //  }
+
+          // Example of jobUpdate event messages:
+          //   {
+          //     "created": 1769072359.007655,
+          //     "data": {
+          //         "authorization": null,
+          //         "identifier": null,
+          //         "name": "pippo",
+          //         "public": false,
+          //         "rocrate": "UEsDBBQAAAAIABCgNVwZItcI1gAAAEUBAAAMAAAAQ0hBTkdFTE…tZGF0YS9tcHJvLnBkYlBLBQYAAAAACgAKALQCAACliAQAAAA="
+          //     },
+          //     "job_id": "8709bdbb-9e94-45c4-88cc-0cbc91364b3e",
+          //     "listening_rooms": ["1"],
+          //     "modified": 1769072359.007681,
+          //     "status": "waiting",
+          //     "type": "workflow_registration"
+          // }
+          const sseService = new SseServiceOldVersion(this.ngZone);
+          sseService
+            .connect(this.apiBaseUrl + '/jobs/' + wf_data['job_id'] + '/events')
+            .subscribe((message) => {
+              this.logger.warn(
+                'SSE message for workflow registration',
+                message
+              );
+              const job_data = message['data'];
+              if (job_data['status'] === 'completed') {
+                this.workflowVersionCreated.next({
+                  // TODO: fix data|data confusion
+                  uuid: job_data['data']['uuid'],
+                  version: job_data['data']['version'],
+                });
+                alert('Workflow registration completed!');
+
+                sseService.close();
+              }
+            });
+
           // this.refreshListOfWorkflows().then(() => {});
           return wf_data;
           // return from(
@@ -637,7 +800,7 @@ export class ApiService {
       );
   }
 
-  subscribeWorkflow(workflow: WorkflowVersion): Observable<WorkflowVersion> {
+  _subscribeWorkflow(workflow: WorkflowVersion): Observable<WorkflowVersion> {
     return this.http
       .post(
         this.apiBaseUrl + '/workflows/' + workflow.uuid + '/subscribe',
@@ -652,17 +815,72 @@ export class ApiService {
             workflow.subscriptions.push(subscription);
           }
           return workflow;
-        }),
-        tap((data) => {
-          this.refreshListOfWorkflows().then(() => {
-            this.logger.debug('Invalidated cache of workflows list');
-          });
-          this.logger.debug('Workflow visibility changed to: ', data);
         })
+        // tap((data) => {
+        //   this.refreshListOfWorkflows().then(() => {
+        //     this.logger.debug('Invalidated cache of workflows list');
+        //   });
+        //   this.logger.debug('Workflow visibility changed to: ', data);
+        // })
       );
   }
 
-  unsubscribeWorkflow(workflow: WorkflowVersion): Observable<WorkflowVersion> {
+  subscribeWorkflow(
+    uuid: string
+  ): Observable<WorkflowSubscription> {
+    return this.http
+      .post(
+        this.apiBaseUrl +
+          '/workflows/' +
+          uuid +
+          '/subscribe',
+        {},
+        this.get_http_options()
+      )
+      .pipe(
+        retry(MAX_RETRIES),
+        map((subscription) => {
+          this.logger.debug('Created new subscription', subscription);
+          return new WorkflowSubscription(subscription);
+        })
+        // tap((data) => {
+        //   this.refreshListOfWorkflows().then(() => {
+        //     this.logger.debug('Invalidated cache of workflows list');
+        //   });
+        //   this.logger.debug('Workflow visibility changed to: ', data);
+        // })
+      );
+  }
+
+  unsubscribeWorkflowVersion(uuid: string): Observable<any> {
+    return this.http
+      .post(
+        this.apiBaseUrl +
+          '/workflows/' +
+          uuid +
+          '/unsubscribe',
+        {},
+        this.get_http_options()
+      )
+      .pipe(
+        retry(MAX_RETRIES),
+        map((subscription) => {
+          this.logger.debug(
+            'Subscription to workflow version deleted',
+            subscription
+          );
+          return subscription;
+        })
+        // tap((data) => {
+        //   this.refreshListOfWorkflows().then(() => {
+        //     this.logger.debug('Invalidated cache of workflows list');
+        //   });
+        //   this.logger.debug('Workflow visibility changed to: ', data);
+        // })
+      );
+  }
+
+  _unsubscribeWorkflow(workflow: WorkflowVersion): Observable<WorkflowVersion> {
     return this.http
       .post(
         this.apiBaseUrl + '/workflows/' + workflow.uuid + '/unsubscribe',
@@ -680,13 +898,13 @@ export class ApiService {
             }
           }
           return workflow;
-        }),
-        tap((data) => {
-          this.refreshListOfWorkflows().then(() => {
-            this.logger.debug('Invalidated cache of workflows list');
-          });
-          this.logger.debug('Workflow visibility changed to: ', data);
         })
+        // tap((data) => {
+        //   this.refreshListOfWorkflows().then(() => {
+        //     this.logger.debug('Invalidated cache of workflows list');
+        //   });
+        //   this.logger.debug('Workflow visibility changed to: ', data);
+        // })
       );
   }
 
@@ -695,8 +913,10 @@ export class ApiService {
     includeSubScriptions: boolean = false,
     status: boolean = false,
     versions: boolean = true,
-    useCache: boolean = true
-  ): Observable<object> {
+    useCache: boolean = true,
+    pageSize: number = undefined,
+    page: number = 1
+  ): Observable<{ items: Workflow[] }> {
     this.logger.debug(
       'Loading workflows params',
       filteredByUser,
@@ -710,62 +930,73 @@ export class ApiService {
         ? 'userScopedWorkflows'
         : 'registeredWorkflows';
     this.logger.debug('Getting workflows', useCache, cacheKey);
-    const url: string = !filteredByUser
+    let url: string = !filteredByUser
       ? `/workflows?status=${status}&versions=${versions}&subscriptions=${includeSubScriptions}`
       : `/users/current/workflows?status=${status}&versions=${versions}&subscriptions=${includeSubScriptions}`;
-    this.logger.debug('Getting workflows URL: ', url);
-    return this.doGet<object>(url, {
+    // Append pagination parameters
+    if (pageSize) {
+      url += `&per_page=${pageSize}&page=${page}`;
+      this.logger.debug('Getting workflows URL: ', url);
+    }
+    return this.doGet<{ items: Workflow[] }>(url, {
       useCache: useCache,
       cacheKey: cacheKey,
       cacheEntry: cacheKey,
       cacheTTL: 10,
     }).pipe(
-      mergeMap(
-        (data: {
-          items: Array<{
-            uuid: string;
-            subscriptions: Array<{ resource: { uuid: string } }>;
-          }>;
-        }) => {
-          if (cacheKey === 'userScopedWorkflows') {
-            return this.doGet<object>('/users/current/subscriptions', {
-              useCache: useCache,
-              cacheKey: 'userSubscriptions',
-              cacheEntry: 'userSubscriptions',
-              cacheTTL: 10,
-            }).pipe(
-              map(
-                (subscriptions: {
-                  items: Array<{ resource: { uuid: string } }>;
-                }) => {
-                  data.items = data.items.map((w) => {
-                    if (!w.subscriptions) w.subscriptions = [];
-                    return w;
-                  });
-                  if (subscriptions && subscriptions.items) {
-                    for (const sub of subscriptions.items) {
-                      const wf = data['items'].find(
-                        (w: any) => w.uuid === sub.resource.uuid
-                      );
-                      if (wf) {
-                        wf.subscriptions.push(sub);
-                      }
-                    }
-                  }
-                  return data;
-                }
-              )
-            );
+      map((data: { items: Array<Workflow> }) => {
+        let workflows: Array<Workflow> = [];
+        for (let w of data['items']) {
+          const versions = w['versions'] || [];
+          let workflow = new Workflow(w);
+          for (let v of versions) {
+            const is_latest = v.version === w['latest_version'];
+            workflow.addVersion(new WorkflowVersion(v), is_latest, is_latest);
           }
-
-          return of(data);
+          workflows.push(workflow);
         }
-      ),
+        data.items = workflows;
+        return data;
+      }),
       retry(MAX_RETRIES),
       tap((data) => {
-        this.logger.debug('Loaded workflows TAP: ', data);
+        this.logger.info('Loaded workflows TAP: ', data);
       }),
       catchError((error) => this.handleError('get_workflows', error))
+    );
+  }
+
+  get_workflowX(uuid: string): Observable<Workflow> {
+    this.logger.debug(`Getting workflow ${uuid}`);
+    // const workflow_query = this.http.get<WorkflowVersion>(
+    //   this.apiBaseUrl + '/workflows/' + uuid,
+    //   this.get_http_options({
+    //     ro_crate: false,
+    //   })
+    // );
+    // TODO: Change the deprecated previous_version to versions
+    const workflow_query = this.doGet<WorkflowVersion>(`/workflows/${uuid}`, {
+      http_options: this.get_http_options({
+        ro_crate: true,
+        previous_versions: true,
+        subscriptions: true,
+      }),
+      cacheMeta: { uuid: uuid },
+      cacheGroup: this.workflowToCacheGroup(uuid),
+    });
+
+    return workflow_query.pipe(
+      map((w) => {
+        let workflow = new Workflow(w);
+        const versions = w['previous_versions'] || [];
+        for (let v of versions) {
+          const is_latest = v['version'] === w['latest_version'];
+          workflow.addVersion(new WorkflowVersion(v), is_latest, is_latest);
+        }
+        return workflow;
+      }),
+      tap((result) => this.logger.debug('Loaded workflow: ', result)),
+      retry(MAX_RETRIES)
     );
   }
 
@@ -809,6 +1040,170 @@ export class ApiService {
       }),
       tap((result) => this.logger.debug('Loaded workflow: ', result)),
       retry(MAX_RETRIES)
+    );
+  }
+
+  get_workflow_versionX(
+    uuid: string,
+    version: string = 'latest',
+    options: {
+      previous_versions: boolean;
+      ro_crate: boolean;
+      load_suites: boolean;
+      load_instances: boolean;
+      load_builds: boolean;
+      builds_limit: number;
+      load_status: boolean;
+      use_cache?: boolean;
+    } = {
+      previous_versions: false,
+      ro_crate: true,
+      load_suites: true,
+      load_instances: true,
+      load_builds: true,
+      builds_limit: 10,
+      load_status: true,
+      use_cache: true,
+    }
+  ): Observable<WorkflowVersion> {
+    this.logger.debug('Request login');
+    const workflow = this.doGet<WorkflowVersion>(
+      `/workflows/${uuid}/versions/${version}`,
+      {
+        http_options: this.get_http_options({
+          // TODO: remove previoius versions
+          previous_versions: options.previous_versions,
+          ro_crate: options.ro_crate ?? true,
+        }),
+        cacheMeta: { uuid: uuid, version: version },
+        useCache: options.use_cache ?? true,
+        cacheGroup: this.workflowToCacheGroup(uuid, version),
+      }
+    );
+
+    return this.doGet<WorkflowVersion>(
+      `/workflows/${uuid}/versions/${version}`,
+      {
+        http_options: this.get_http_options({
+          ro_crate: options.ro_crate ?? false,
+          suites: options.load_suites ?? false,
+          instances: options.load_instances ?? false,
+          builds: options.load_builds ?? false,
+          builds_limit: options.builds_limit ?? 10,
+          status: options.load_status ?? false,
+        }),
+        cacheMeta: { uuid: uuid, version: version },
+        useCache: options.use_cache ?? true,
+        cacheGroup: this.workflowToCacheGroup(uuid, version),
+      }
+    ).pipe(
+      retry(MAX_RETRIES),
+      tap((result) =>
+        this.logger.info('Loaded raw workflow version: ', result)
+      ),
+      map((data) => {
+        let wv = new WorkflowVersion(data);
+        this.logger.info('The complete workflow version', wv);
+        if (options.load_suites) {
+          this.logger.debug(
+            'The complete workflow version SUITEs',
+            data['suites']
+          );
+
+          // Process suites
+          wv.suites = new AggregatedStatusStatsCollection();
+          if (Array.isArray(data['suites'])) {
+            data['suites'].forEach((s: object) => {
+              this.logger.info('Processing suite data', s);
+              const suite = new Suite(wv, s);
+              suite.status = new Status({
+                aggregate_test_status: s['aggregate_test_status'],
+              });
+              suite.latestBuilds = s['latest_builds'];
+              wv.suites.add(suite);
+
+              // Process suites instances
+              suite.instances = new InstanceStats();
+              s['instances'].forEach((instaceData: object) => {
+                this.logger.info('Processing instance data', instaceData);
+                let instance = new TestInstance(suite, instaceData);
+                instance.status = new Status({
+                  aggregate_test_status: instaceData['aggregate_test_status'],
+                });
+                this.logger.info(
+                  `Added instance ${instance.uuid} to suite ${suite.uuid}`
+                );
+
+                // Process instance builds
+                instance.latestBuilds = [];
+                if (Array.isArray(s['latest_builds'])) {
+                  instaceData['builds'].forEach((buildData: object) => {
+                    this.logger.info('Processing build data', buildData);
+                    let build = new TestBuild(instance, buildData);
+                    instance.latestBuilds.push(build);
+                    this.logger.info(
+                      `Added build ${build.uuid} to instance ${instance.uuid}`
+                    );
+                  });
+                }
+                suite.instances.add(instance);
+              });
+
+              // Process suite latest builds
+              // suite.latestBuilds = s['latest_builds'];
+              wv.updateLatestBuilds();
+              this.logger.info(
+                `Added suite ${suite.uuid} to workflow version ${wv.uuid}`
+              );
+              this.logger.info('Suite after processing', suite);
+            });
+          }
+        }
+
+        this.logger.info(
+          'Final workflow version after processing suites',
+          wv.suites
+        );
+
+        //   let suite: Suite = new Suite({} as WorkflowVersion, suiteData);
+        // suite.status = new Status({
+        //   aggregate_test_status: status['status'],
+        // });
+        // suite.latestBuilds = status['latest_builds'];
+        // suite.instances = new InstanceStats();
+
+        // let instanceBuildsQueries = [];
+        // for (let instanceData of suiteData['instances']) {
+        //   instanceBuildsQueries.push(
+        //     this.doGet(`/instances/${instanceData['uuid']}/latest-builds`, {
+        //       cacheMeta: {},
+        //     }).pipe(
+        //       retry(MAX_RETRIES),
+        //       map((instaceLatestBuildsData) => {
+        //         this.logger.debug(
+        //           'Latest builds result',
+        //           instaceLatestBuildsData,
+        //           suite,
+        //           instanceData
+        //         );
+        //         this.logger.debug('Instance Data', instanceData);
+        //         let instance = new TestInstance(suite, instanceData);
+        //         instance.latestBuilds = instaceLatestBuildsData['items'].map(
+        //           (x: object) => {
+        //             return new TestBuild(instance, x);
+        //           }
+        //         );
+        //         suite.instances.add(instance);
+        //         return instance;
+        //       }),
+
+        // data['suites'].forEach((s: object) => {
+        //   this.logger.debug('Processing suite data', s);
+        //   // wv.suites.add(new Suite(wv, s));
+        // });
+
+        return wv;
+      })
     );
   }
 
@@ -872,14 +1267,15 @@ export class ApiService {
 
     return forkJoin(queries).pipe(
       map((result) => {
+        const results = result as any[];
         w.update(result[0]);
-        if (options.load_status) w.status = result[1];
-        this.logger.debug('The complete workflow version SUITEs', result[2]);
-        w.suites = new AggregatedStatusStats(
+        if (options.load_status) w.status = results[1];
+        this.logger.debug('The complete workflow version SUITEs', results[2]);
+        w.suites = new AggregatedStatusStatsCollection(
           options.load_status && options.load_suites
-            ? result[2]
+            ? results[2]
             : options.load_suites
-            ? result[1]
+            ? results[1]
             : []
         );
         this.logger.debug('The complete workflow version', w);

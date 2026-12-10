@@ -24,17 +24,20 @@ import { Component, OnInit, Renderer2, ViewChild } from '@angular/core';
 import { NavigationStart, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
-import { AggregatedStatusStats } from 'src/app/models/stats.model';
+import { AggregatedStatusStatsCollection } from 'src/app/models/stats.model';
 import { User } from 'src/app/models/user.modes';
 import { Logger, LoggerManager } from 'src/app/utils/logging';
 import { ApiService } from 'src/app/utils/services/api.service';
 import { AppService } from './../../utils/services/app.service';
 import { AppConfigService } from 'src/app/utils/services/config.service';
+import { WorkflowsStore } from 'src/app/store/workflow.store';
 
 @Component({
   selector: 'app-main',
   templateUrl: './main.component.html',
   styleUrls: ['./main.component.scss'],
+  standalone: false,
+  providers: [WorkflowsStore],
 })
 export class MainComponent implements OnInit {
   public sidebarMenuOpened = true;
@@ -52,7 +55,7 @@ export class MainComponent implements OnInit {
     private apiService: ApiService,
     private appService: AppService,
     private appConfig: AppConfigService
-  ) { }
+  ) {}
 
   ngOnInit() {
     this.renderer.removeClass(document.querySelector('app-root'), 'login-page');

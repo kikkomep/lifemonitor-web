@@ -21,31 +21,62 @@ SOFTWARE.
 -->
 
 <div class="row" style="color: var(--primary)">
-  <a [routerLink]="['/workflow', { uuid: workflow.uuid, version: workflow.version['version'] }]">
+  <a
+    [routerLink]="[
+      '/workflow',
+      { uuid: workflow.uuid, version: workflow.version['version'] }
+    ]"
+  >
     <i class="fas fa-caret-left" style="margin: 0px 2px 0 15px"></i> workflow
   </a>
 </div>
 <div class="card">
-  <div *ngIf="!testInstances" class="overlay dark">
+  @if (!testInstances) {
+  <div class="overlay dark">
     <i class="fas fa-3x fa-sync-alt"></i>
   </div>
+  }
 
-  <p-dataView #instancesDataView [value]="testInstances" [paginator]="true" [rows]="10" layout="list">
+  <p-dataView
+    #instancesDataView
+    [value]="testInstances"
+    [paginator]="true"
+    [rows]="10"
+    layout="list"
+  >
     <ng-template pTemplate="header">
       <div class="d-block m-0 p-0">
-        <div class="text-sm-center text-md-right p-4">
+        <div class="text-center text-md-right mr-3 pt-3 pb-0">
           <p-dataViewLayoutOptions></p-dataViewLayoutOptions>
         </div>
-        <div class="d-flex m-0 p-0">
-          <div class="d-inline row instance-list-item mt-4" *ngIf="dataView && dataView.layout === 'list'">
-            <div class="d-inline-block col-sm-1 col-md-1 col-xl-1 instance-list-item-header"></div>
-            <div class="d-inline-block col-sm-11 col-md-5 col-xl-5 instance-list-item-header text-left">Test
-              Instance</div>
-            <div class="d-none d-xl-inline-block col-xl-1 instance-list-item-header">Engine</div>
-            <div class="d-none d-xl-inline-block col-xl-1 instance-list-item-header">Testing Service</div>
-            <div class="d-none d-md-inline-block col-md-6 col-xl-4 instance-list-item-header">Latest Test Builds
+        <div class="d-flex mt-n1 p-0">
+          @if (dataView && dataView.layout === 'list') {
+          <div class="d-inline row instance-list-item mt-2">
+            <div
+              class="d-inline-block col-sm-1 col-md-1 col-xl-1 instance-list-item-header"
+            ></div>
+            <div
+              class="d-inline-block col-sm-11 col-md-5 col-xl-5 instance-list-item-header text-left"
+            >
+              Test Instance
+            </div>
+            <div
+              class="d-none d-xl-inline-block col-xl-1 instance-list-item-header"
+            >
+              Engine
+            </div>
+            <div
+              class="d-none d-xl-inline-block col-xl-2 instance-list-item-header"
+            >
+              Testing Service
+            </div>
+            <div
+              class="d-none d-md-inline-block col-md-6 col-xl-3 instance-list-item-header"
+            >
+              Latest Test Builds
             </div>
           </div>
+          }
         </div>
       </div>
     </ng-template>
@@ -53,59 +84,143 @@ SOFTWARE.
       <div class="d-flex">
         <div class="d-inline-flex row instance-list-item">
           <div class="d-inline-block col-sm-1 col-md-1 col-xl-1 text-center">
-            <div class="instance-grid-item-status" [ngClass]="instance.class" [pTooltip]="instance.statusText"
-              tooltipPosition="top" showDelay="1500">
+            <div
+              class="instance-grid-item-status"
+              [ngClass]="instance.class"
+              [pTooltip]="instance.statusText"
+              tooltipPosition="top"
+              showDelay="1500"
+            >
               <i class="{{ instance.statusIcon }} fa-2x"></i>
             </div>
           </div>
           <div class="d-inline-block col-sm-11 col-md-5 col-xl-5">
             <div class="instance-name">
-              <input *ngIf="instance.editingMode" type="text" [(ngModel)]="instance.name"
-                class="form-control datatable-input-no-border" aria-describedby="instanceNameInput"
-                placeholder="Enter suite name" (keyup.enter)="updateTestInstance(instance)"
-                (keyup.esc)="restoreTestInstance(instance)" autofocus>
-              <a *ngIf="!instance.editingMode" style="color: black; font-size: larger"
-                (click)="showTestInstanceDetails(instance)" (dblclick)="enableTestInstanceEditing(instance)"
-                data-html="true" data-toggle="tooltip" tooltipPosition="top" pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i>see on <b>{{instance.service.type}}</b><i class='fas fa-external-link-alt mx-1'></i>
-                    {{ isEditable(instance) ? 'or double click to edit' : ''}}</div>">
+              @if (instance.editingMode) {
+              <input
+                type="text"
+                [(ngModel)]="instance.name"
+                class="form-control datatable-input-no-border"
+                aria-describedby="instanceNameInput"
+                placeholder="Enter suite name"
+                (keyup.enter)="updateTestInstance(instance)"
+                (keyup.esc)="restoreTestInstance(instance)"
+                autofocus
+              />
+              } @if (!instance.editingMode) {
+              <a
+                style="color: black; font-size: larger"
+                (click)="showTestInstanceDetails(instance)"
+                (dblclick)="enableTestInstanceEditing(instance)"
+                data-html="true"
+                data-toggle="tooltip"
+                tooltipPosition="top"
+                pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i>see on <b>{{
+                  instance.service.type
+                }}</b><i class='fas fa-external-link-alt mx-1'></i>
+                    {{
+                  isEditable(instance) ? 'or double click to edit' : ''
+                }}</div>"
+              >
                 <div>{{ instance.name }}</div>
               </a>
+              }
             </div>
             <div class="instance-uuid text-sm">
               <i class="fas fa-xs fa-solid fa-fingerprint mr-1"></i>
-              <b>uuid:</b> {{ instance.uuid }}
+              <b>uuid:</b>
+              <span
+                class="copyable-uuid"
+                (click)="
+                  copyToClipboard(instance.uuid, 'UUID', $event, instance)
+                "
+                title="Click to copy UUID"
+              >
+                {{ instance.uuid }}
+              </span>
             </div>
-            <div class="instance-url text-sm cut-text">
+            <div class="instance-url text-sm">
               <i class="fas fa-xs fa-external-link-alt mr-1"></i>
-              <b>url:</b> {{ instance.externalLink }}
+              <b>url: </b>
+              @if (instance.externalLink && instance.externalLink !== '#') {
+              <span class="url-wrapper">
+                <a
+                  class="url-link"
+                  (click)="toggleUrlMenu(instance, $event)"
+                  title="Click to open menu"
+                  >{{ instance.externalLink }}</a
+                >
+                <div class="url-menu" [class.show]="instance.showUrlMenu">
+                  <a (click)="openUrl(instance, $event)">
+                    <i class="fas fa-external-link-alt mr-1"></i> Open
+                  </a>
+                  <a
+                    (click)="
+                      copyToClipboard(
+                        instance.externalLink,
+                        'URL',
+                        $event,
+                        instance
+                      )
+                    "
+                  >
+                    <i class="fas fa-copy mr-1"></i> Copy
+                  </a>
+                </div>
+              </span>
+              } @else {
+              <span class="text-muted">N/A</span>
+              }
             </div>
           </div>
           <div class="d-none d-xl-inline-block col-xl-1 text-center">
-            <div class="text-center instance-list-item-engine-type" data-html="true" data-toggle="tooltip"
-              tooltipPosition="top" showDelay="2000"
-              pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i><b>{{instance.suite.engineType}}</b> engine</div>">
-              <img *ngIf="instance.suite && instance.suite.engineIcon" src="{{ instance.suite.engineIcon }}"
-                width="100" />
-              <i *ngIf="!(instance.suite && instance.suite.engineIcon)"
-                class="far fa-question-circle fa-2x mr-3 text-muted"></i>
+            <div
+              class="text-center instance-list-item-engine-type"
+              data-html="true"
+              data-toggle="tooltip"
+              tooltipPosition="top"
+              showDelay="2000"
+              pTooltip="<div class='text-xs text-center'><i class='fas fa-question-circle mx-1'></i><b>{{
+                instance.suite.engineType
+              }}</b> engine</div>"
+            >
+              @if (instance.suite && instance.suite.engineIcon) {
+              <img src="{{ instance.suite.engineIcon }}" width="100" />
+              } @if (!(instance.suite && instance.suite.engineIcon)) {
+              <i class="far fa-question-circle fa-2x mr-3 text-muted"></i>
+              }
             </div>
           </div>
-          <div class="d-none d-xl-inline-block col-xl-1 text-center m-auto">
-            <div class="text-center instance-list-item-service-type" data-html="true" data-toggle="tooltip"
-              tooltipPosition="top" showDelay="2000"
-              pTooltip="<span class='text-xs'><i class='fas fa-question-circle mx-1'></i><b>{{instance.service.type}}</b> service</span>">
+          <div class="d-none d-xl-inline-block col-xl-2 text-center m-auto">
+            <div
+              class="text-center instance-list-item-service-type"
+              data-html="true"
+              data-toggle="tooltip"
+              tooltipPosition="top"
+              showDelay="2000"
+              pTooltip="<span class='text-xs'><i class='fas fa-question-circle mx-1'></i><b>{{
+                instance.service.type
+              }}</b> service</span>"
+            >
               <a href="{{ instance.service.url }}">
+                @if (instance.platformIcon && instance.platformIcon !==
+                'undefined' && !instance.platformIcon.includes('undefined')) {
                 <img src="{{ instance.platformIcon }}" height="60px" />
+                } @else {
+                <i class="fas fa-cogs fa-2x text-muted"></i>
+                }
               </a>
             </div>
           </div>
-          <div class="d-none d-md-inline-block col-md-6 col-xl-4">
+          <div class="d-none d-md-inline-block col-md-6 col-xl-3 pr-5">
             <div class="instance-list-item-builds-chart">
-              <stats-bar-chart [stats]="instance.getLatestBuilds() | arraySizeFilterPipe: 10"
-                (selectedItem)="selectTestBuild($event)" [showTitle]="false"></stats-bar-chart>
+              <stats-bar-chart
+                [stats]="instance.getLatestBuilds() | arraySizeFilterPipe: 10"
+                (selectedItem)="selectTestBuild($event)"
+                [showTitle]="false"
+              ></stats-bar-chart>
             </div>
           </div>
-
         </div>
       </div>
     </ng-template>
@@ -113,9 +228,15 @@ SOFTWARE.
       <div class="col-lg-4 col-md-6 d-inline-block">
         <div class="instance-grid-item">
           <div class="instance-grid-item-top">
-            <div class="instance-grid-item-edit-action" *ngIf="isEditable(instance)">
-              <i class="far fa-edit" aria-hidden="true" (click)="enableTestInstanceEditing(instance)"></i>
+            @if (isEditable(instance)) {
+            <div class="instance-grid-item-edit-action">
+              <i
+                class="far fa-edit"
+                aria-hidden="true"
+                (click)="enableTestInstanceEditing(instance)"
+              ></i>
             </div>
+            }
           </div>
           <div class="instance-grid-item-content">
             <div class="instance-grid-item-status" [ngClass]="instance.class">
@@ -124,52 +245,219 @@ SOFTWARE.
 
             <!-- Suite Name -->
             <div class="instance-name">
-              <input *ngIf="instance.editingMode" type="text" [(ngModel)]="instance.name"
-                class="form-control datatable-input-no-border" aria-describedby="instanceNameInput"
-                placeholder="Enter suite name" (keyup.enter)="updateTestInstance(instance)"
-                (keyup.esc)="restoreTestInstance(instance)" autofocus>
-              <a *ngIf="!instance.editingMode" style="color: black; font-size: larger"
-                (click)="showTestInstanceDetails(instance)" (dblclick)="enableTestInstanceEditing(instance)"
-                data-html="true" data-toggle="tooltip" data-placement="top" title="<span class='text-xs'>
+              @if (instance.editingMode) {
+              <input
+                type="text"
+                [(ngModel)]="instance.name"
+                class="form-control datatable-input-no-border"
+                aria-describedby="instanceNameInput"
+                placeholder="Enter suite name"
+                (keyup.enter)="updateTestInstance(instance)"
+                (keyup.esc)="restoreTestInstance(instance)"
+                autofocus
+              />
+              } @if (!instance.editingMode) {
+              <a
+                style="color: black; font-size: larger"
+                (click)="showTestInstanceDetails(instance)"
+                (dblclick)="enableTestInstanceEditing(instance)"
+                data-html="true"
+                data-toggle="tooltip"
+                data-placement="top"
+                title="<span class='text-xs'>
                     <i class='fas fa-question-circle mx-1'></i>
-                    see on <b>{{instance.service.type}}</b>
+                    see on <b>{{ instance.service.type }}</b>
                     <i class='fas fa-external-link-alt mx-1'></i>
-                    {{ isEditable(instance) ? '<br/>or double click to edit' : ''}}</span>">
+                    {{
+                  isEditable(instance) ? '<br/>or double click to edit' : ''
+                }}</span>"
+              >
                 <div>{{ instance.name }}</div>
               </a>
+              }
             </div>
 
             <!-- Suite Identifier -->
-            <div class="instance-identifier text-sm">
+            <div
+              class="instance-identifier text-sm"
+              style="
+                display: flex;
+                align-items: center;
+                flex-wrap: nowrap;
+                justify-content: center;
+              "
+            >
               <i class="fas fa-xs fa-solid fa-fingerprint mr-1"></i>
               <b>uuid:</b> {{ instance.uuid }}
+              <div
+                class="copy-dropdown"
+                style="
+                  position: relative;
+                  display: inline-flex;
+                  margin-left: 0.5rem;
+                  white-space: nowrap;
+                  vertical-align: middle;
+                "
+              >
+                <button
+                  class="copy-btn"
+                  (click)="toggleCopyMenu(instance, $event)"
+                  style="
+                    background: transparent;
+                    border: none;
+                    color: var(--eosc-green);
+                    cursor: pointer;
+                    padding: 0.15rem 0.3rem;
+                    border-radius: 4px;
+                    transition: all 0.2s;
+                    white-space: nowrap;
+                    display: inline-flex;
+                    align-items: center;
+                  "
+                >
+                  <i class="fas fa-copy" style="font-size: 0.75rem"></i>
+                </button>
+                <div
+                  class="copy-menu"
+                  [class.show]="instance.showCopyMenu"
+                  style="
+                    display: none;
+                    position: absolute;
+                    right: 0;
+                    top: 100%;
+                    background: white;
+                    border: 1px solid #dee2e6;
+                    border-radius: 6px;
+                    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                    z-index: 1000;
+                    min-width: 120px;
+                    margin-top: 0.25rem;
+                  "
+                >
+                  <a
+                    (click)="
+                      copyToClipboard(instance.uuid, 'UUID', $event, instance);
+                      $event.stopPropagation();
+                      $event.preventDefault()
+                    "
+                    style="
+                      display: block;
+                      padding: 0.5rem 0.75rem;
+                      color: #495057;
+                      text-decoration: none;
+                      font-size: 0.8rem;
+                      cursor: pointer;
+                    "
+                    >Copy UUID</a
+                  >
+                  <a
+                    (click)="
+                      copyToClipboard(instance.name, 'Name', $event, instance);
+                      $event.stopPropagation();
+                      $event.preventDefault()
+                    "
+                    style="
+                      display: block;
+                      padding: 0.5rem 0.75rem;
+                      color: #495057;
+                      text-decoration: none;
+                      font-size: 0.8rem;
+                      cursor: pointer;
+                    "
+                    >Copy Name</a
+                  >
+                  <a
+                    (click)="
+                      copyInstanceLink(instance, $event);
+                      $event.stopPropagation();
+                      $event.preventDefault()
+                    "
+                    style="
+                      display: block;
+                      padding: 0.5rem 0.75rem;
+                      color: #495057;
+                      text-decoration: none;
+                      font-size: 0.8rem;
+                      cursor: pointer;
+                    "
+                    >Copy Link</a
+                  >
+                </div>
+              </div>
             </div>
-            <div class="text-sm cut-text m-auto">
+            <div class="text-sm m-auto">
               <i class="fas fa-xs fa-external-link-alt mr-1"></i>
-              <b>url:</b> {{ instance.externalLink }}
+              <b>url: </b>
+              @if (instance.externalLink && instance.externalLink !== '#') {
+              <span class="url-wrapper">
+                <a
+                  class="url-link"
+                  (click)="toggleUrlMenu(instance, $event)"
+                  title="Click to open menu"
+                  >{{ instance.externalLink }}</a
+                >
+                <div class="url-menu" [class.show]="instance.showUrlMenu">
+                  <a (click)="openUrl(instance, $event)">
+                    <i class="fas fa-external-link-alt mr-1"></i> Open
+                  </a>
+                  <a
+                    (click)="
+                      copyToClipboard(
+                        instance.externalLink,
+                        'URL',
+                        $event,
+                        instance
+                      )
+                    "
+                  >
+                    <i class="fas fa-copy mr-1"></i> Copy
+                  </a>
+                </div>
+              </span>
+              } @else {
+              <span class="text-muted">N/A</span>
+              }
             </div>
 
             <!-- Engine Type -->
             <div class="instance-grid-item-engine">
               <div class="text-sm">engine</div>
-              <div class="text-center instance-grid-item-engine-type" data-html="true" data-toggle="tooltip"
+              <div
+                class="text-center instance-grid-item-engine-type"
+                data-html="true"
+                data-toggle="tooltip"
                 tooltipPosition="bottom"
-                pTooltip="<span class='text-xs'><i class='fas fa-question-circle mx-1'></i><b>{{instance.suite.engineType}}</b> engine</span>">
-                <img *ngIf="instance.suite && instance.suite.engineIcon" src="{{ instance.suite.engineIcon }}"
-                  width="100" />
-                <i *ngIf="!(instance.suite && instance.suite.engineIcon)"
-                  class="far fa-question-circle fa-2x mr-3 text-muted"></i>
+                pTooltip="<span class='text-xs'><i class='fas fa-question-circle mx-1'></i><b>{{
+                  instance.suite.engineType
+                }}</b> engine</span>"
+              >
+                @if (instance.suite && instance.suite.engineIcon) {
+                <img src="{{ instance.suite.engineIcon }}" width="100" />
+                } @if (!(instance.suite && instance.suite.engineIcon)) {
+                <i class="far fa-question-circle fa-2x mr-3 text-muted"></i>
+                }
               </div>
             </div>
 
             <!-- Testing Service Typpe -->
             <div class="instance-grid-item-instances mt-4">
               <div class="text-sm">platform</div>
-              <div class="text-center instance-grid-item-service-type" data-html="true" data-toggle="tooltip"
+              <div
+                class="text-center instance-grid-item-service-type"
+                data-html="true"
+                data-toggle="tooltip"
                 tooltipPosition="bottom"
-                pTooltip="<span class='text-xs'><i class='fas fa-question-circle mx-1'></i><b>{{instance.service.type}}</b> service</span>">
+                pTooltip="<span class='text-xs'><i class='fas fa-question-circle mx-1'></i><b>{{
+                  instance.service.type
+                }}</b> service</span>"
+              >
                 <a href="{{ instance.service.url }}">
+                  @if (instance.platformIcon && instance.platformIcon !==
+                  'undefined' && !instance.platformIcon.includes('undefined')) {
                   <img src="{{ instance.platformIcon }}" height="60px" />
+                  } @else {
+                  <i class="fas fa-cogs fa-2x text-muted"></i>
+                  }
                 </a>
               </div>
             </div>
@@ -178,17 +466,42 @@ SOFTWARE.
             <div class="instance-grid-item-builds">
               <div class="text-smx">Latest Test Builds</div>
               <div class="instance-grid-item-builds-chart">
-                <stats-bar-chart [stats]="instance.getLatestBuilds() | arraySizeFilterPipe: 10"
-                  (selectedItem)="selectTestBuild($event)" [showTitle]="false" chartWidth="fit-content"></stats-bar-chart>
+                <stats-bar-chart
+                  [stats]="instance.getLatestBuilds() | arraySizeFilterPipe: 10"
+                  (selectedItem)="selectTestBuild($event)"
+                  [showTitle]="false"
+                  chartWidth="fit-content"
+                ></stats-bar-chart>
               </div>
             </div>
-
           </div>
           <div class="instance-grid-item-bottom">
-            <button pButton type="button" iconPos="left" class="p-button-md" label="Details" icon="fa fa-info-circle"
-              (click)="showTestInstanceDetails(instance)"></button>
+            <button
+              pButton
+              type="button"
+              iconPos="left"
+              class="p-button-md"
+              label="Details"
+              icon="fa fa-info-circle"
+              (click)="showTestInstanceDetails(instance)"
+            ></button>
           </div>
         </div>
+      </div>
+    </ng-template>
+    <ng-template pTemplate="empty">
+      <div class="no-instance-container">
+        @if (hasActiveFilter) {
+        <div class="no-instance">
+          <i class="fas fa-search mr-2"></i>
+          <span>No test instances match your filters</span>
+        </div>
+        } @else {
+        <div class="no-instance">
+          <i class="fas fa-inbox mr-2"></i>
+          <span>No instances associated to the current test suite</span>
+        </div>
+        }
       </div>
     </ng-template>
   </p-dataView>

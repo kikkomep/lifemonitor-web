@@ -20,142 +20,138 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
 
-<footer class="p-2 m-0 font-weight-light" style="background: #cad9d9;">
+<footer class="footer">
+  <!-- Navigation Links -->
+  <nav class="footer-nav">
+    <a href="." class="footer-nav-link">
+      <span class="nav-icon-wrapper"><i class="fas fa-home"></i></span>Home
+    </a>
+    <a
+      href="{{ backendBaseUrl }}/static/specs/apidocs.html"
+      target="_blank"
+      class="footer-nav-link"
+    >
+      <span class="nav-icon-wrapper"><i class="fas fa-code"></i></span>API
+      Explorer
+    </a>
+    <a href="{{ termsOfServiceUrl }}" target="_blank" class="footer-nav-link">
+      <span class="nav-icon-wrapper"><i class="fas fa-file-contract"></i></span
+      >Terms & Conditions
+    </a>
+    <a href="{{ privacyPolicyUrl }}" target="_blank" class="footer-nav-link">
+      <span class="nav-icon-wrapper"><i class="fas fa-shield-alt"></i></span
+      >Privacy Policy
+    </a>
+    <a href="https://lifemonitor.eu" target="_blank" class="footer-nav-link">
+      <span class="nav-icon-wrapper"><i class="fas fa-info-circle"></i></span
+      >About
+    </a>
+  </nav>
 
-  <!-- Useful links -->
-  <div class="text-center text-x-large p-5 font-weight-light" style="font-size: x-large">
-    <ul class="list-inline p-2">
-      <li class="list-inline-item p-2">
-        <a href="." title="LifeMonitor Web App" class="text-dark footer-link p-2">Home</a>
-      </li>
-      <li class="list-inline-item p-2">
-        <a class="text-dark footer-link p-2" href="{{backendBaseUrl}}/static/apidocs.html"
-          title="LifeMonitor API Explorer" target="_blank">API Explorer</a>
-      </li>
-      <li class="list-inline-item p-2">
-        <a class="text-dark footer-link p-2" href="{{termsOfServiceUrl}}" title="LifeMonitor Terms & Conditions"
-          target="_blank">Terms &
-          Conditions</a>
-      </li>
-      <li class="list-inline-item p-2">
-        <a class="text-dark footer-link p-2" href="{{privacyPolicyUrl}}" title="LifeMonitor Privacy Policy"
-          target="_blank">Privacy</a>
-      </li>
-      <li class="list-inline-item p-2">
-        <a class="text-dark footer-link p-2" href="https://lifemonitor.eu" title="LifeMonitor Docs"
-          target="_blank">About</a>
-      </li>
-    </ul>
-  </div>
-
-  <div class="text-center p-2">
-    <div class="row">
-      <!-- Github references -->
-      <div class="col-lg-2 col-md-12 text-center m-5 m-lg-0">
-        <div class="text-dark">
-          <img src="/assets/img/logo/brand/github-dark.png" width="60px" alt="Github Repository">
-          <div>View on <b>GitHub</b></div>
-          <a class="text-dark footer-link p-1" href="https://github.com/crs4/life_monitor" target="_blank"
-            alt="LifeMonitor Back-end" title="LifeMonitor Back-end">
-            <span class="small">crs4/life_monitor</span>
+  <!-- Main Footer Content -->
+  <div class="footer-content">
+    <div class="footer-row">
+      <!-- GitHub Section -->
+      <div class="footer-github">
+        <div class="github-title">Open Source</div>
+        <div class="github-links">
+          <a
+            href="https://github.com/crs4/life_monitor"
+            target="_blank"
+            class="github-link"
+          >
+            <i class="fab fa-github"></i>
+            <span>crs4/life_monitor</span>
           </a>
-          <br>
-          <a class="text-dark footer-link p-1" href="https://github.com/crs4/lifemonitor-web" target="_blank"
-            alt="LifeMonitor Web App" title="LifeMonitor Web App">
-            <span class="small">crs4/lifemonitor-web</span>
+          <a
+            href="https://github.com/crs4/lifemonitor-web"
+            target="_blank"
+            class="github-link"
+          >
+            <i class="fab fa-github"></i>
+            <span>crs4/lifemonitor-web</span>
           </a>
-          <div class="d-block d-md-none small text-center text-dark p-3">Version:
-            <a class="text-dark footer-link p-1"
-              href="https://github.com/crs4/lifemonitor-web/releases/tag/{{appVersion}}" target="_blank"
-              title="Web App Version: {{appVersion}}">
-              <b>{{appVersion}}</b>
-            </a>
-          </div>
         </div>
       </div>
-      <!-- Developed by -->
-      <div class="col-lg-8 col-md-12 m-5 m-lg-0">
-        <div class="text-dark">
-          <a href="https://lifemonitor.eu/" target_="_blank" class="text-dark footer-link p-1">
-            <span
-              style="font-style: italic; font-family: Baskerville,Baskerville Old Face,Hoefler Text,Garamond,Times New Roman,serif;">Life</span>
-            <span class="small" style="font-size: 75%; margin: 0 -1px 0 1px;">-</span>
-            <span style="font-weight: bold; font-family: Gill Sans,Gill Sans MT,Calibri,sans-serif;">Monitor</span>
-          </a> is developed by <a href="https://www.crs4.it"
-            title="CRS4 | Center for Advanced Studies, Research and Development inf Sardinia"
-            class="text-dark font-weight-bold footer-link p-1">CRS4</a>
-          with <a href="https://www.bbmri-eric.eu" title="BBMRI-ERIC | European research infrastructure for biobanking"
-            class="text-dark font-weight-bold footer-link p-1">BBMRI-ERIC</a>
-          as part of the
-          <a class="text-dark font-weight-bold footer-link p-1" href="https://www.eosc-life.eu/" target="_blank"
-            rel="noopener" title="EOSC-Life Project">EOSC-Life</a>
+
+      <!-- Center - Brand & Partners -->
+      <div class="footer-brand">
+        <div class="brand-name">
+          <img
+            src="/assets/img/logo/lm/LifeMonitor_TextWhite.svg"
+            alt="LifeMonitor"
+            class="brand-logo-text"
+          />
+        </div>
+        <div class="brand-description">
+          Developed by
+          <a href="https://www.crs4.it" target="_blank">CRS4</a> with
+          <a href="https://www.bbmri-eric.eu" target="_blank">BBMRI-ERIC</a> as
+          part of the
+          <a href="https://www.eosc-life.eu/" target="_blank">EOSC-Life</a>
           project
-          <!--
-          and distributed under the
-          <a href="https://github.com/crs4/life_monitor/blob/master/LICENSE" target="_blank" rel="noopener"
-            class="text-dark font-weight-bold">MIT
-            License</a>
-            -->
         </div>
-        <br>
-        <!-- Partners Logos -->
-        <div class="text-center">
-          <div class="d-inline-block partner-logo m-2 p-2">
-            <a class="partner-logo text-right" href="https://crs4.it" target="_blank"
-              title="CRS4 | Center for Advanced Studies, Research and Development inf Sardinia"
-              alt="CRS4 | Center for Advanced Studies, Research and Development inf Sardinia">
-              <img src="/assets/img/logo/brand/crs4.png" class="img-fluid" width="200">
-            </a>
-          </div>
-          <div class="d-inline-block partner-logo m-2 p-3">
-            <a class="partner-logo" href="https://www.eosc-life.eu" target="_blank" title="EOSC-Life Project"
-              alt="EOSC-Life Project">
-              <img src="/assets/img/logo/brand/eosc.png" class="img-fluid" width="120">
-            </a>
-          </div>
-          <div class="d-inline-block partner-logo m-2 p-2 pt-3">
-            <a href="https://www.bbmri-eric.eu" target="_blank"
-              title="BBMRI-ERIC | European research infrastructure for biobanking"
-              alt="BBMRI-ERIC | European research infrastructure for biobanking">
-              <img src="/assets/img/logo/brand/bbmri.png" class="img-fluid" width="200">
-            </a>
-          </div>
+        <div class="partner-logos">
+          <a
+            href="https://crs4.it"
+            target="_blank"
+            class="partner-logo"
+            title="CRS4"
+          >
+            <img src="/assets/img/logo/brand/crs4.png" alt="CRS4" />
+          </a>
+          <a
+            href="https://www.eosc-life.eu"
+            target="_blank"
+            class="partner-logo"
+            title="EOSC-Life"
+          >
+            <img src="/assets/img/logo/brand/eosc.png" alt="EOSC-Life" />
+          </a>
+          <a
+            href="https://www.bbmri-eric.eu"
+            target="_blank"
+            class="partner-logo"
+            title="BBMRI-ERIC"
+          >
+            <img src="/assets/img/logo/brand/bbmri.png" alt="BBMRI-ERIC" />
+          </a>
         </div>
       </div>
-      <!-- Hosted By -->
-      <div class="col-lg-2 col-md-12 m-5 m-lg-0">
-        <!-- <div class="text-center">
-          <p class="text-dark">hosted by</p>
-          <div class="partner-logo m-auto p-2" style="max-width: 200px;">
-            <a href="https://hosting-service-url" target="_blank" alt="Hosting Service"
-              title="The Hosting Service">
-              <img src="/assets/img/logo/brand/hosting-service.png" width="150">
-            </a>
-          </div>
-        </div> -->
+
+      <!-- Version Section -->
+      <div class="footer-version">
+        <div class="version-label">Version</div>
+        <a
+          href="https://github.com/crs4/lifemonitor-web/releases/tag/{{
+            appVersion
+          }}"
+          target="_blank"
+          class="version-number"
+          title="Web App Version: {{ appVersion }}"
+        >
+          {{ appVersion }}
+        </a>
       </div>
     </div>
   </div>
 
-  <!-- App version & EOSC-Life Project -->
-  <div class="row py-2 m-md-0">
-    <div class="col-lg-2 col-md-12 d-lg-block d-none small text-center text-dark">Version:
-      <a class="text-dark footer-link footer-link p-1"
-        href="https://github.com/crs4/lifemonitor-web/releases/tag/{{appVersion}}" target="_blank"
-        title="Web App Version: {{appVersion}}">
-        <b>{{appVersion}}</b>
-      </a>
+  <!-- Bottom Bar - EU Funding -->
+  <div class="footer-bottom">
+    <div class="eu-funding">
+      <img
+        src="/assets/img/logo/brand/eu-flag.png"
+        alt="European Union"
+        class="eu-flag"
+      />
+      <span>
+        <a href="https://www.eosc-life.eu/" target="_blank">EOSC-Life</a>
+        is funded by the European Union's Horizon 2020 programme under grant
+        agreement number
+        <a href="https://cordis.europa.eu/project/id/824087" target="_blank"
+          >824087</a
+        >
+      </span>
     </div>
-    <div class="col-lg-8 col-md-12 d-lg-block text-center text-dark text-small">
-      <img src="/assets/img/logo/brand/eu-flag.png" class="mr-2" alt="Flag of the European Union" width="50">
-      <a class="text-dark font-weight-bold footer-link p-1" href="https://www.eosc-life.eu/" target="_blank"
-        rel="noopener" title="EOSC-Life Project">EOSC-Life</a> is funded by the European Union’s
-      Horizon 2020 programme under grant agreement number
-      <a class="text-dark font-weight-bold footer-link p-1" href="https://cordis.europa.eu/project/id/824087"
-        target="_blank" rel="noopener">824087</a>
-      <!-- <div class="copyright text-center">CRS4 © 2021-2022</div> -->
-    </div>
-    <div class="col-lg-2 col-md-12 small"></div>
   </div>
-
 </footer>
