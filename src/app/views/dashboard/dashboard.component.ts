@@ -163,12 +163,12 @@ export class DashboardComponent
   // Hide data view when loading
   _hideDataViewWhenLoading: boolean = false;
   hideDataViewWhenLoading(): boolean {
-    // Hide on initial load to show spinner, but show data view during subsequent loads
+    // Hide on initial load to show spinner, then show data view once loading completes (even if empty)
     if (!this._initialLoadComplete) {
-      // Check if we have data loaded
       if (
         this.allWorkflows()?.length > 0 ||
-        this.paginatedWorkflows()?.length > 0
+        this.paginatedWorkflows()?.length > 0 ||
+        (!this.isLoading() && !this.isLoadingPaginatedWorkflows())
       ) {
         this._initialLoadComplete = true;
         return false;
