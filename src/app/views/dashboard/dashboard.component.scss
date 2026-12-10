@@ -100,35 +100,18 @@
   }
 }
 
-// Data view minimum height based on page size to prevent layout shift
-// Assuming ~200px per item in list view, ~350px in grid view
+// Data view adapts dynamically to content height while preventing horizontal overflow
 :host ::ng-deep .p-dataview {
-  // Default min-height for 10 items (initial page size)
-  --item-height-list: 200px;
-  --item-height-grid: 350px;
-  --header-height: 80px;
-  --paginator-height: 60px;
-
-  // Min height = (items * item height) + header + paginator
-  min-height: calc(
-    (var(--page-size, 10) * var(--item-height-list)) + var(--header-height) +
-      var(--paginator-height)
-  );
+  min-height: auto;
+  height: auto;
 
   // Prevent horizontal overflow on all screen sizes
   max-width: 100%;
   overflow-x: hidden;
 
-  @media screen and (max-width: 768px) {
-    --item-height-list: 180px;
-    --item-height-grid: 300px;
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-
-  @media screen and (min-width: 1200px) {
-    --item-height-list: 220px;
-    --item-height-grid: 380px;
+  .p-dataview-content {
+    height: auto;
+    overflow: visible;
   }
 }
 
@@ -801,46 +784,16 @@ span.dashboard-title {
   text-align: center;
   width: 100%;
   background-color: #e9ecef;
-  padding: 3rem;
+  padding: 2.5rem 1.5rem;
   font-size: 1.75rem !important;
+  min-height: clamp(240px, 40vh, 420px);
+  height: auto;
 
-  // Match dataview height when empty to prevent layout shift
-  // Same calculation as p-dataview: (items * item height) + header + paginator
-  --item-height-list: 200px;
-  --item-height-grid: 350px;
-  --header-height: 80px;
-  --paginator-height: 60px;
-  --page-size: 10;
-
-  min-height: calc(
-    (var(--page-size) * var(--item-height-list)) + var(--header-height) +
-      var(--paginator-height)
-  );
-
-  // Align content to top with margin
+  // Align content cleanly in the middle
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  padding-top: 4rem;
-
-  @media screen and (max-width: 768px) {
-    --item-height-list: 180px;
-    --item-height-grid: 300px;
-    min-height: calc(
-      (var(--page-size) * var(--item-height-list)) + var(--header-height) +
-        var(--paginator-height)
-    );
-  }
-
-  @media screen and (min-width: 1200px) {
-    --item-height-list: 220px;
-    --item-height-grid: 380px;
-    min-height: calc(
-      (var(--page-size) * var(--item-height-list)) + var(--header-height) +
-        var(--paginator-height)
-    );
-  }
+  justify-content: center;
 }
 
 // Pagination bar - always at bottom of page, above footer
