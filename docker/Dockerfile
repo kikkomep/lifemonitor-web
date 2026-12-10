@@ -3,23 +3,21 @@
 ##############################################################
 FROM node:22-alpine AS builder
 
-RUN echo $(npm --version && node --version)
-
 # Set the working dir
 WORKDIR /app
 
 # Copy dependency index
 COPY package*.json ./
 
-# Install dependencies
+# Install dependencies cleanly from lockfile
 RUN --mount=type=cache,target=/root/.npm \
-    npm update -g npm && npm install -g @angular/cli@20.3.13 && npm ci --force --legacy-peer-deps
+    npm ci --legacy-peer-deps
 
-# Copy sources from a clone of the repository @ https://github.com/crs4/LifeMonitorWeb
-COPY  . .
+# Copy application sources
+COPY . .
 
-# Build front-end for production deployments
-RUN ng build --configuration production
+# Build front-end for production deployments using local Angular CLI from lockfile
+RUN npx ng build --configuration production
 
 
 ##############################################################

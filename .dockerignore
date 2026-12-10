@@ -53,5 +53,15 @@ Thumbs.db
 # Config files
 **/config.json
 
+# build outputs
+/dist
+/.angular
+
+# non-runtime repo files
+/k8s
+/.github
+/Makefile
+*.md
+
 # Certificates
 certs/
