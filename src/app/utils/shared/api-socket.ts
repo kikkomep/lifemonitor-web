@@ -24,7 +24,8 @@ export class ApiSocket extends Socket {
         options: {
           // transports: ['websocket'],
         },
-      }
+      },
+      appRef
     );
 
     // register worker
